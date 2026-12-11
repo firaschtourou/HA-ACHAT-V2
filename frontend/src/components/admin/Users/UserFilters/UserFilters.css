@@ -1,0 +1,139 @@
+
+.user-filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px;
+    background: #ffffff;
+    border: 1px solid #e9edf2;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.user-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    max-width: 460px;
+}
+
+.user-search-icon {
+    position: absolute;
+    left: 14px;
+    color: #8a94a3;
+    font-size: 18px;
+}
+
+.user-search input {
+    width: 100%;
+    height: 43px;
+    padding: 0 14px 0 42px;
+    border: 1px solid #e1e6ed;
+    border-radius: 8px;
+    outline: none;
+    font-size: 13px;
+    color: #263238;
+    background: #ffffff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.user-search input:focus {
+    border-color: #f58220;
+    box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.10);
+}
+
+.user-search input::placeholder {
+    color: #a0a8b4;
+}
+
+.user-filter-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-filter-select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid #e1e6ed;
+    border-radius: 8px;
+    color: #7b8492;
+    background: #ffffff;
+}
+
+.user-filter-select select,
+.user-status-filter {
+    height: 43px;
+    border: 1px solid #e1e6ed;
+    border-radius: 8px;
+    padding: 0 12px;
+    outline: none;
+    background: #ffffff;
+    color: #46515f;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.user-filter-select select {
+    border: none;
+    padding: 0;
+}
+
+.user-filter-select select:focus,
+.user-status-filter:focus {
+    border-color: #f58220;
+}
+
+.user-filter-reset {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: #fff3e8;
+    color: #d96d12;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.user-filter-reset:hover {
+    background: #ffe6d0;
+}
+
+@media (max-width: 900px) {
+    .user-filters {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .user-search {
+        max-width: none;
+    }
+
+    .user-filter-group {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 550px) {
+    .user-filter-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .user-filter-select,
+    .user-filter-select select,
+    .user-status-filter,
+    .user-filter-reset {
+        width: 100%;
+    }
+}

@@ -1,0 +1,252 @@
+
+.user-table-container {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #e9edf2;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.user-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.user-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 950px;
+}
+
+.user-table thead {
+    background: #f8f9fb;
+}
+
+.user-table th {
+    padding: 16px 14px;
+    text-align: left;
+    color: #7c8795;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.user-table td {
+    padding: 15px 14px;
+    color: #596575;
+    font-size: 12px;
+    border-bottom: 1px solid #f0f2f5;
+    white-space: nowrap;
+}
+
+.user-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.user-table tbody tr {
+    transition: background 0.2s;
+}
+
+.user-table tbody tr:hover {
+    background: #fffaf5;
+}
+
+/* USER IDENTITY */
+
+.user-identity {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 190px;
+}
+
+.user-avatar {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff0e3;
+    color: #e87917;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.user-identity-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.user-identity-info strong {
+    color: #263238;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.user-identity-info span {
+    color: #929ba7;
+    font-size: 11px;
+}
+
+/* ROLE */
+
+.user-role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 9px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #eef2f7;
+    color: #536273;
+}
+
+.role-employee {
+    background: #e9f3ff;
+    color: #3574b9;
+}
+
+.role-manager {
+    background: #f0eaff;
+    color: #7755bd;
+}
+
+.role-responsable_achat {
+    background: #fff0e1;
+    color: #d97716;
+}
+
+.role-admin {
+    background: #ffe9e8;
+    color: #c74b45;
+}
+
+/* STATUS */
+
+.user-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.status-active {
+    background: #e8f7ef;
+    color: #218653;
+}
+
+.status-inactive {
+    background: #fceeee;
+    color: #c64b4b;
+}
+
+/* ACTIONS */
+
+.user-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.user-action-btn {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.user-action-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.user-action-btn.edit {
+    background: #eaf2ff;
+    color: #3977c5;
+}
+
+.user-action-btn.password {
+    background: #f2edff;
+    color: #7957c6;
+}
+
+.user-action-btn.activate {
+    background: #e8f7ef;
+    color: #218653;
+}
+
+.user-action-btn.deactivate {
+    background: #fff3e8;
+    color: #d97716;
+}
+
+.user-action-btn.archive {
+    background: #fceeee;
+    color: #c64b4b;
+}
+
+.user-action-btn:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(0.96);
+}
+
+/* STATES */
+
+.user-table-state {
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #ffffff;
+    border: 1px solid #e9edf2;
+    border-radius: 12px;
+    color: #929ba7;
+}
+
+.user-empty-icon {
+    font-size: 35px;
+    color: #c5ccd5;
+}
+
+.user-table-state h3 {
+    margin: 0;
+    color: #354052;
+    font-size: 15px;
+}
+
+.user-table-state p {
+    margin: 0;
+    font-size: 12px;
+}
+
+.user-table-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid #f1e5d9;
+    border-top-color: #f58220;
+    border-radius: 50%;
+    animation: user-table-spin 0.8s linear infinite;
+}
+
+@keyframes user-table-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

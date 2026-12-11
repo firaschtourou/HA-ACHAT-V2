@@ -1,0 +1,313 @@
+
+/* =====================================================
+   MANAGER SIDEBAR
+===================================================== */
+
+.manager-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+
+    width: 260px;
+    height: 100vh;
+
+    background: #ffffff;
+    border-right: 1px solid #eeeeee;
+
+    display: flex;
+    flex-direction: column;
+
+    z-index: 1000;
+    transition: width 0.3s ease;
+    box-sizing: border-box;
+}
+
+.manager-sidebar.collapsed {
+    width: 78px;
+}
+
+/* =====================================================
+   BRAND
+===================================================== */
+
+.manager-sidebar-brand {
+    height: 82px;
+    min-height: 82px;
+
+    padding: 0 22px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    border-bottom: 1px solid #f0f0f0;
+
+    overflow: hidden;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.manager-sidebar.collapsed .manager-sidebar-brand {
+    padding: 0;
+    justify-content: center;
+}
+
+.manager-brand-icon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+
+    background: #f58220;
+    color: #ffffff;
+
+    border-radius: 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 22px;
+}
+
+.manager-brand-info h2 {
+    font-size: 17px;
+    font-weight: 800;
+    color: #252525;
+    margin: 0;
+    letter-spacing: 0.5px;
+}
+
+.manager-brand-info span {
+    display: block;
+    font-size: 10px;
+    color: #999999;
+    margin-top: 3px;
+}
+
+/* =====================================================
+   NAVIGATION
+===================================================== */
+
+.manager-sidebar-navigation {
+    flex: 1;
+    min-height: 0;
+
+    padding: 28px 14px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+}
+
+.manager-sidebar-section-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: #a0a0a0;
+    letter-spacing: 1px;
+
+    padding: 0 12px;
+    margin: 0 0 18px;
+
+    white-space: nowrap;
+}
+
+.manager-sidebar-link {
+    width: 100%;
+    min-height: 46px;
+
+    padding: 0 13px;
+    margin-bottom: 7px;
+
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    border: none;
+    border-radius: 9px;
+
+    background: transparent;
+    color: #777777;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    box-sizing: border-box;
+}
+
+.manager-sidebar-link:hover {
+    background: #fff3e8;
+    color: #f58220;
+}
+
+.manager-sidebar-link.active {
+    background: #fff0e2;
+    color: #f58220;
+    font-weight: 700;
+}
+
+.manager-sidebar-link-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 19px;
+}
+
+.manager-sidebar-link-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* =====================================================
+   COLLAPSED NAVIGATION
+===================================================== */
+
+.manager-sidebar.collapsed
+.manager-sidebar-navigation {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.manager-sidebar.collapsed .manager-sidebar-link {
+    justify-content: center;
+    padding: 0;
+}
+
+.manager-sidebar.collapsed .manager-sidebar-link-icon {
+    font-size: 21px;
+}
+
+/* =====================================================
+   FOOTER
+===================================================== */
+
+.manager-sidebar-footer {
+    padding: 15px 14px 28px;
+    border-top: 1px solid #f0f0f0;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.manager-logout-link {
+    color: #dc5555;
+}
+
+.manager-logout-link:hover {
+    background: #fff0f0;
+    color: #c93636;
+}
+
+.manager-sidebar.collapsed .manager-sidebar-footer {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+/* =====================================================
+   TOGGLE BUTTON
+===================================================== */
+
+.manager-sidebar-toggle {
+    position: absolute;
+    top: 100px;
+    right: -14px;
+
+    width: 28px;
+    height: 28px;
+
+    border: 1px solid #eeeeee;
+    border-radius: 50%;
+
+    background: #ffffff;
+    color: #666666;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 16px;
+    cursor: pointer;
+
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    transition: all 0.2s ease;
+}
+
+.manager-sidebar-toggle:hover {
+    background: #f58220;
+    color: #ffffff;
+    border-color: #f58220;
+}
+
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+.manager-sidebar-navigation::-webkit-scrollbar {
+    width: 4px;
+}
+
+.manager-sidebar-navigation::-webkit-scrollbar-thumb {
+    background: #e5e5e5;
+    border-radius: 10px;
+}
+
+.manager-sidebar-navigation::-webkit-scrollbar-thumb:hover {
+    background: #cccccc;
+}
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 768px) {
+    .manager-sidebar {
+        width: 78px;
+    }
+
+    .manager-sidebar .manager-brand-info,
+    .manager-sidebar .manager-sidebar-section-title,
+    .manager-sidebar .manager-sidebar-link-label {
+        display: none;
+    }
+
+    .manager-sidebar .manager-sidebar-brand {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .manager-sidebar .manager-sidebar-link {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .manager-sidebar .manager-sidebar-navigation {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .manager-sidebar .manager-sidebar-footer {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+}
+
+/* =====================================================
+   ACCESSIBILITY
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .manager-sidebar,
+    .manager-sidebar-link,
+    .manager-sidebar-toggle {
+        transition: none;
+    }
+}

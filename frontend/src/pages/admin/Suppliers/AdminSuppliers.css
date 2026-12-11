@@ -1,0 +1,279 @@
+
+/* ========================================
+   ADMIN SUPPLIERS
+======================================== */
+
+.admin-suppliers {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
+    padding-bottom: 30px;
+}
+
+/* ========================================
+   HEADER
+======================================== */
+
+.admin-suppliers__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.admin-suppliers__heading {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.admin-suppliers__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    background: #fff1e6;
+    color: #f58220;
+    font-size: 25px;
+}
+
+.admin-suppliers__heading h1 {
+    margin: 0 0 6px;
+    color: #252525;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.admin-suppliers__heading p {
+    margin: 0;
+    color: #858585;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.admin-suppliers__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-suppliers__refresh {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    background: #fff;
+    color: #555;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-suppliers__refresh:hover:not(:disabled) {
+    border-color: #f58220;
+    color: #f58220;
+    background: #fff8f2;
+}
+
+.admin-suppliers__refresh:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.admin-suppliers__refresh-icon.spinning {
+    animation: supplier-spin 1s linear infinite;
+}
+
+@keyframes supplier-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.admin-suppliers__add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 10px;
+    background: #f58220;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-suppliers__add:hover {
+    background: #df6e12;
+    box-shadow: 0 4px 12px rgba(245, 130, 32, 0.2);
+    transform: translateY(-1px);
+}
+
+.admin-suppliers__add svg {
+    font-size: 17px;
+}
+
+/* ========================================
+   SUMMARY
+======================================== */
+
+.admin-suppliers__summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.admin-suppliers__summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid #eeeeee;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+
+.admin-suppliers__summary-label {
+    color: #858585;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.admin-suppliers__summary-card strong {
+    color: #292929;
+    font-size: 27px;
+    font-weight: 700;
+}
+
+/* ========================================
+   CONTENT
+======================================== */
+
+.admin-suppliers__content {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #eeeeee;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+
+/* ========================================
+   PAGINATION
+======================================== */
+
+.admin-suppliers__pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    padding-top: 16px;
+    border-top: 1px solid #eeeeee;
+}
+
+.admin-suppliers__pagination-info {
+    color: #858585;
+    font-size: 13px;
+}
+
+.admin-suppliers__pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-suppliers__pagination-actions button {
+    min-width: 95px;
+    padding: 9px 14px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    color: #444;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-suppliers__pagination-actions button:hover:not(:disabled) {
+    border-color: #f58220;
+    background: #fff7f0;
+    color: #e87516;
+}
+
+.admin-suppliers__pagination-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 768px) {
+    .admin-suppliers {
+        gap: 20px;
+    }
+
+    .admin-suppliers__header {
+        align-items: flex-start;
+    }
+
+    .admin-suppliers__heading h1 {
+        font-size: 21px;
+    }
+
+    .admin-suppliers__content {
+        padding: 14px;
+    }
+}
+
+@media (max-width: 520px) {
+    .admin-suppliers__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-suppliers__header-actions {
+        width: 100%;
+    }
+
+    .admin-suppliers__add {
+        flex: 1;
+    }
+
+    .admin-suppliers__summary {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-suppliers__pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-suppliers__pagination-actions {
+        width: 100%;
+    }
+
+    .admin-suppliers__pagination-actions button {
+        flex: 1;
+    }
+}

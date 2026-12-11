@@ -1,0 +1,302 @@
+
+/* =====================================================
+   MANAGER HEADER
+===================================================== */
+
+.manager-header {
+    height: 82px;
+    width: 100%;
+    padding: 0 32px;
+
+    background: #ffffff;
+    border-bottom: 1px solid #eeeeee;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+    flex-shrink: 0;
+
+    box-sizing: border-box;
+}
+
+/* =====================================================
+   LEFT SECTION
+===================================================== */
+
+.manager-header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+}
+
+.manager-header-page-info {
+    min-width: 0;
+}
+
+.manager-header-page-info h1 {
+    margin: 0;
+    color: #252525;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+
+.manager-header-page-info p {
+    margin: 5px 0 0;
+    color: #999999;
+    font-size: 12px;
+}
+
+/* =====================================================
+   RIGHT SECTION
+===================================================== */
+
+.manager-header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+}
+
+/* =====================================================
+   NOTIFICATIONS
+===================================================== */
+
+.manager-header-notification {
+    position: relative;
+
+    width: 40px;
+    height: 40px;
+
+    border: 1px solid #eeeeee;
+    border-radius: 10px;
+
+    background: #ffffff;
+    color: #777777;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 19px;
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.manager-header-notification:hover {
+    color: #f58220;
+    background: #fff5ec;
+    border-color: #f58220;
+}
+
+/* =====================================================
+   SEPARATOR
+===================================================== */
+
+.manager-header-divider {
+    width: 1px;
+    height: 34px;
+    background: #eeeeee;
+}
+
+/* =====================================================
+   USER PROFILE
+===================================================== */
+
+.manager-header-user {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    cursor: default;
+}
+
+.manager-header-avatar {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+
+    border-radius: 50%;
+
+    background: #fff0e2;
+    color: #f58220;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.manager-header-user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 180px;
+}
+
+.manager-header-user-info strong {
+    color: #333333;
+    font-size: 12px;
+    font-weight: 700;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.manager-header-user-info span {
+    color: #999999;
+    font-size: 11px;
+}
+
+.manager-header-user-chevron {
+    color: #999999;
+    font-size: 15px;
+    margin-left: 4px;
+}
+
+/* =====================================================
+   MOBILE MENU BUTTON
+===================================================== */
+
+.manager-mobile-menu-button {
+    display: none;
+
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #fff3e8;
+    color: #f58220;
+
+    align-items: center;
+    justify-content: center;
+
+    font-size: 20px;
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.manager-mobile-menu-button:hover {
+    background: #ffe6d0;
+}
+
+/* =====================================================
+   TABLET
+===================================================== */
+
+@media (max-width: 1024px) {
+    .manager-header {
+        padding: 0 22px;
+    }
+
+    .manager-header-right {
+        gap: 15px;
+    }
+}
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 768px) {
+    .manager-header {
+        height: 72px;
+        padding: 0 16px;
+        gap: 12px;
+    }
+
+    .manager-mobile-menu-button {
+        display: flex;
+    }
+
+    .manager-header-left {
+        gap: 12px;
+    }
+
+    .manager-header-page-info h1 {
+        font-size: 17px;
+    }
+
+    .manager-header-page-info p {
+        display: none;
+    }
+
+    .manager-header-right {
+        gap: 12px;
+    }
+
+    .manager-header-divider,
+    .manager-header-user-info,
+    .manager-header-user-chevron {
+        display: none;
+    }
+
+    .manager-header-avatar {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+    }
+
+    .manager-header-notification {
+        width: 38px;
+        height: 38px;
+        font-size: 17px;
+    }
+}
+
+/* =====================================================
+   SMALL MOBILE
+===================================================== */
+
+@media (max-width: 420px) {
+    .manager-header {
+        padding: 0 12px;
+    }
+
+    .manager-header-left {
+        gap: 9px;
+    }
+
+    .manager-header-page-info h1 {
+        font-size: 15px;
+        max-width: 175px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .manager-mobile-menu-button,
+    .manager-header-notification {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        font-size: 17px;
+    }
+
+    .manager-header-avatar {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+    }
+}
+
+/* =====================================================
+   ACCESSIBILITY
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .manager-header-notification,
+    .manager-mobile-menu-button {
+        transition: none;
+    }
+}

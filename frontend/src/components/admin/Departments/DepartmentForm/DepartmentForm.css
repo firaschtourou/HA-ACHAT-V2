@@ -1,0 +1,251 @@
+
+.department-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.department-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.department-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.department-form-field label {
+    color: #353c48;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.department-form-field label span {
+    color: #e05252;
+}
+
+.department-form-input-wrapper,
+.department-form-textarea-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    border: 1px solid #e2e5eb;
+    border-radius: 8px;
+    background: #ffffff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.department-form-input-wrapper {
+    min-height: 44px;
+    padding: 0 13px;
+}
+
+.department-form-input-wrapper:focus-within,
+.department-form-textarea-wrapper:focus-within {
+    border-color: #f58220;
+    box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.1);
+}
+
+.department-form-input-wrapper > svg,
+.department-form-textarea-wrapper > svg {
+    flex-shrink: 0;
+    color: #9299a6;
+    font-size: 17px;
+}
+
+.department-form-input-wrapper input,
+.department-form-input-wrapper select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #353c48;
+    font-size: 13px;
+}
+
+.department-form-input-wrapper input::placeholder,
+.department-form-textarea-wrapper textarea::placeholder {
+    color: #a0a6b2;
+}
+
+.department-form-input-wrapper select {
+    cursor: pointer;
+}
+
+.department-form-field small {
+    color: #9299a6;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.department-form-textarea-wrapper {
+    align-items: flex-start;
+    padding: 12px 13px;
+}
+
+.department-form-textarea-wrapper > svg {
+    margin-top: 2px;
+}
+
+.department-form-textarea-wrapper textarea {
+    width: 100%;
+    min-height: 95px;
+    resize: vertical;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #353c48;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Department status */
+
+.department-form-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    width: fit-content;
+    cursor: pointer;
+}
+
+.department-form-status input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.department-form-status-toggle {
+    position: relative;
+    width: 38px;
+    height: 21px;
+    flex-shrink: 0;
+    border-radius: 20px;
+    background: #cbd0d8;
+    transition: background 0.2s ease;
+}
+
+.department-form-status-toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.2s ease;
+}
+
+.department-form-status input:checked + .department-form-status-toggle {
+    background: #f58220;
+}
+
+.department-form-status input:checked + .department-form-status-toggle::after {
+    transform: translateX(17px);
+}
+
+.department-form-status input:focus-visible + .department-form-status-toggle {
+    outline: 3px solid rgba(245, 130, 32, 0.2);
+    outline-offset: 2px;
+}
+
+.department-form-status-label {
+    color: #424956;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Error */
+
+.department-form-error {
+    padding: 12px 14px;
+    border: 1px solid #f5caca;
+    border-radius: 8px;
+    background: #fff3f3;
+    color: #c33e3e;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Footer */
+
+.department-form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.department-form-cancel,
+.department-form-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 17px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.department-form-cancel {
+    border: 1px solid #e2e5eb;
+    background: #ffffff;
+    color: #626b79;
+}
+
+.department-form-cancel:hover:not(:disabled) {
+    background: #f5f6f8;
+}
+
+.department-form-submit {
+    min-width: 145px;
+    border: 1px solid #f58220;
+    background: #f58220;
+    color: #ffffff;
+}
+
+.department-form-submit:hover:not(:disabled) {
+    border-color: #df7015;
+    background: #df7015;
+}
+
+.department-form-cancel:disabled,
+.department-form-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.department-form-submit svg {
+    font-size: 15px;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+    .department-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .department-form-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .department-form-cancel,
+    .department-form-submit {
+        width: 100%;
+    }
+}

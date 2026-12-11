@@ -1,0 +1,233 @@
+
+.departments-page {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Page header */
+
+.departments-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.departments-page-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.departments-page-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #fff1e4;
+    color: #f58220;
+    font-size: 22px;
+}
+
+.departments-page-heading h1 {
+    margin: 0 0 5px;
+    color: #252a34;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.departments-page-heading p {
+    margin: 0;
+    color: #9299a6;
+    font-size: 13px;
+}
+
+/* Add button */
+
+.departments-add-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 43px;
+    padding: 0 17px;
+    border: 1px solid #f58220;
+    border-radius: 8px;
+    background: #f58220;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.departments-add-button:hover {
+    border-color: #df7015;
+    background: #df7015;
+    box-shadow: 0 4px 10px rgba(245, 130, 32, 0.18);
+}
+
+.departments-add-button svg {
+    font-size: 17px;
+}
+
+/* Summary */
+
+.departments-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 280px));
+    gap: 16px;
+}
+
+.departments-summary-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #e8eaf0;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.departments-summary-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #fff1e4;
+    color: #f58220;
+    font-size: 20px;
+}
+
+.departments-summary-card > div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.departments-summary-card span {
+    color: #858d9a;
+    font-size: 12px;
+}
+
+.departments-summary-card strong {
+    color: #252a34;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+/* Pagination */
+
+.departments-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 15px 18px;
+    border: 1px solid #e8eaf0;
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.departments-pagination-info {
+    color: #858d9a;
+    font-size: 12px;
+}
+
+.departments-pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.departments-pagination-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #e2e5eb;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #525b69;
+    font-size: 17px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.departments-pagination-actions button:hover:not(:disabled) {
+    border-color: #f58220;
+    background: #fff8f1;
+    color: #f58220;
+}
+
+.departments-pagination-actions button:disabled {
+    background: #f7f8fa;
+    color: #c3c7ce;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .departments-page {
+        gap: 17px;
+    }
+
+    .departments-page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .departments-page-heading h1 {
+        font-size: 19px;
+    }
+
+    .departments-add-button {
+        width: 100%;
+    }
+
+    .departments-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .departments-page-heading {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .departments-page-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 19px;
+    }
+
+    .departments-page-heading h1 {
+        font-size: 17px;
+    }
+
+    .departments-page-heading p {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .departments-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .departments-pagination-actions {
+        align-self: flex-end;
+    }
+}

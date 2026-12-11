@@ -1,0 +1,512 @@
+
+/* =========================================
+   SUPPLIER DETAILS - MAIN CONTAINER
+========================================= */
+
+.supplier-details {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    width: 100%;
+    color: #263247;
+    animation: supplierDetailsFadeIn 0.3s ease;
+}
+
+@keyframes supplierDetailsFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================
+   PROFILE HEADER
+========================================= */
+
+.supplier-details-profile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 24px;
+    overflow: hidden;
+    border: 1px solid #f1e5da;
+    border-radius: 16px;
+    background:
+        radial-gradient(
+            circle at 95% 10%,
+            rgba(245, 130, 32, 0.10),
+            transparent 35%
+        ),
+        linear-gradient(135deg, #fffaf5 0%, #ffffff 75%);
+}
+
+.supplier-details-profile::after {
+    position: absolute;
+    top: -45px;
+    right: -35px;
+    width: 150px;
+    height: 150px;
+    border: 1px solid rgba(245, 130, 32, 0.10);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.supplier-details-profile-main {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    min-width: 0;
+}
+
+.supplier-details-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 66px;
+    height: 66px;
+    flex-shrink: 0;
+    border: 4px solid #ffffff;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #ffab61, #f58220);
+    box-shadow: 0 5px 15px rgba(245, 130, 32, 0.20);
+    color: #ffffff;
+    font-size: 27px;
+    font-weight: 700;
+}
+
+.supplier-details-profile-content {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.supplier-details-eyebrow {
+    color: #c77a3b;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.supplier-details-name {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: #243044;
+    font-size: 20px;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.supplier-details-reference {
+    color: #8992a2;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* =========================================
+   STATUS
+========================================= */
+
+.supplier-details-status {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    padding: 9px 14px;
+    border: 1px solid transparent;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.supplier-details-status svg {
+    font-size: 15px;
+}
+
+.supplier-details-status.is-active {
+    border-color: #ccebd9;
+    background: #eaf8ef;
+    color: #218653;
+}
+
+.supplier-details-status.is-inactive {
+    border-color: #f2d4d4;
+    background: #fff0f0;
+    color: #c34d4d;
+}
+
+/* =========================================
+   SECTIONS
+========================================= */
+
+.supplier-details-section {
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+}
+
+.supplier-details-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.supplier-details-section-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid #f6e3d3;
+    border-radius: 12px;
+    background: #fff6ee;
+    color: #f58220;
+    font-size: 18px;
+}
+
+.supplier-details-section-heading > div:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+}
+
+.supplier-details-section-heading h4 {
+    margin: 0 0 4px;
+    color: #263247;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.supplier-details-section-heading p {
+    margin: 0;
+    color: #9199a7;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   INFORMATION GRID
+========================================= */
+
+.supplier-details-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.supplier-details-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    min-height: 76px;
+    padding: 15px;
+    border: 1px solid #edf0f4;
+    border-radius: 12px;
+    background: #ffffff;
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.supplier-details-info:hover {
+    transform: translateY(-2px);
+    border-color: #f4d5bd;
+    background: #fffdfb;
+    box-shadow: 0 5px 14px rgba(35, 48, 68, 0.045);
+}
+
+.supplier-details-info.is-wide {
+    grid-column: 1 / -1;
+}
+
+.supplier-details-info-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 35px;
+    height: 35px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #f7f8fa;
+    color: #f58220;
+    font-size: 16px;
+}
+
+.supplier-details-info-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.supplier-details-info-label {
+    color: #929aa8;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.supplier-details-info-value {
+    overflow-wrap: anywhere;
+    color: #344055;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.55;
+}
+
+.supplier-details-info-value.is-empty {
+    color: #aeb5bf;
+    font-size: 12px;
+    font-weight: 450;
+    font-style: italic;
+}
+
+/* =========================================
+   CATEGORY COUNT
+========================================= */
+
+.supplier-details-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #fff1e6;
+    color: #e7791d;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+/* =========================================
+   CATEGORIES
+========================================= */
+
+.supplier-details-category-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.supplier-details-category {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #f0e8df;
+    border-radius: 11px;
+    background: #fffaf5;
+    transition: all 0.2s ease;
+}
+
+.supplier-details-category:hover {
+    border-color: #f4c69f;
+    background: #fff4e9;
+    transform: translateY(-2px);
+}
+
+.supplier-details-category-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 29px;
+    height: 29px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #f58220;
+    font-size: 13px;
+}
+
+.supplier-details-category-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #68513d;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.45;
+}
+
+.supplier-details-category-arrow {
+    flex-shrink: 0;
+    color: #c6a68c;
+    font-size: 14px;
+    transition: transform 0.2s ease;
+}
+
+.supplier-details-category:hover .supplier-details-category-arrow {
+    color: #f58220;
+    transform: translate(2px, -2px);
+}
+
+/* =========================================
+   EMPTY STATE
+========================================= */
+
+.supplier-details-empty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 17px;
+    border: 1px dashed #e3e6eb;
+    border-radius: 12px;
+    background: #fafbfc;
+    color: #929baa;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.supplier-details-empty svg {
+    flex-shrink: 0;
+    color: #f0a365;
+    font-size: 18px;
+}
+
+/* =========================================
+   SYSTEM DATES
+========================================= */
+
+.supplier-details-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.supplier-details-date {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid #edf0f4;
+    border-radius: 12px;
+    background: #fafbfc;
+}
+
+.supplier-details-date-indicator {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    margin-top: 4px;
+    border-radius: 50%;
+    background: #f58220;
+    box-shadow: 0 0 0 4px rgba(245, 130, 32, 0.10);
+}
+
+.supplier-details-date-indicator.is-updated {
+    background: #5c9ce6;
+    box-shadow: 0 0 0 4px rgba(92, 156, 230, 0.12);
+}
+
+.supplier-details-date > div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.supplier-details-date-label {
+    color: #929aa8;
+    font-size: 11px;
+    font-weight: 550;
+}
+
+.supplier-details-date strong {
+    overflow-wrap: anywhere;
+    color: #344055;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 640px) {
+    .supplier-details {
+        gap: 21px;
+    }
+
+    .supplier-details-profile {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 18px;
+    }
+
+    .supplier-details-profile-main {
+        gap: 13px;
+    }
+
+    .supplier-details-avatar {
+        width: 55px;
+        height: 55px;
+        border-radius: 15px;
+        font-size: 23px;
+    }
+
+    .supplier-details-name {
+        font-size: 17px;
+    }
+
+    .supplier-details-status {
+        align-self: flex-start;
+    }
+
+    .supplier-details-info-grid,
+    .supplier-details-category-list,
+    .supplier-details-dates {
+        grid-template-columns: 1fr;
+    }
+
+    .supplier-details-info.is-wide {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 380px) {
+    .supplier-details-profile {
+        padding: 15px;
+    }
+
+    .supplier-details-section-heading {
+        align-items: flex-start;
+    }
+
+    .supplier-details-section-icon {
+        width: 35px;
+        height: 35px;
+        font-size: 16px;
+    }
+
+    .supplier-details-info {
+        padding: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .supplier-details,
+    .supplier-details-info,
+    .supplier-details-category,
+    .supplier-details-category-arrow {
+        animation: none;
+        transition: none;
+    }
+}

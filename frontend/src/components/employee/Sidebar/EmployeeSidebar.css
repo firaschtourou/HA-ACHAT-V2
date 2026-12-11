@@ -1,0 +1,268 @@
+
+/* =====================================================
+   EMPLOYEE SIDEBAR
+===================================================== */
+
+.employee-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    height: 100dvh;
+    background: #ffffff;
+    border-right: 1px solid #eeeeee;
+    display: flex;
+    flex-direction: column;
+    z-index: 1000;
+    transition: width 0.3s ease;
+}
+
+.employee-sidebar.collapsed {
+    width: 78px;
+}
+
+/* =====================================================
+   BRAND
+===================================================== */
+
+.employee-sidebar-brand {
+    height: 82px;
+    min-height: 82px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #f0f0f0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.employee-brand-logo {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    background: #f58220;
+    color: #ffffff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+}
+
+.employee-brand-info {
+    display: flex;
+    flex-direction: column;
+    white-space: nowrap;
+}
+
+.employee-brand-info h2 {
+    font-size: 17px;
+    font-weight: 800;
+    color: #252525;
+    margin: 0;
+    letter-spacing: 0.5px;
+}
+
+.employee-brand-info span {
+    display: block;
+    font-size: 10px;
+    color: #999999;
+    margin-top: 3px;
+}
+
+/* COLLAPSED BRAND */
+
+.employee-sidebar.collapsed .employee-sidebar-brand {
+    padding: 0;
+    justify-content: center;
+}
+
+/* =====================================================
+   NAVIGATION
+===================================================== */
+
+.employee-sidebar-navigation {
+    flex: 1;
+    padding: 28px 14px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.employee-section-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: #a0a0a0;
+    letter-spacing: 1px;
+    padding: 0 12px;
+    margin: 0 0 18px;
+    white-space: nowrap;
+}
+
+/* =====================================================
+   MENU LINKS
+===================================================== */
+
+.employee-sidebar-link {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 13px;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #777777;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.employee-sidebar-link:hover {
+    background: #fff3e8;
+    color: #f58220;
+}
+
+.employee-sidebar-link.active {
+    background: #fff0e2;
+    color: #f58220;
+    font-weight: 700;
+}
+
+.employee-sidebar-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+}
+
+.employee-link-label {
+    white-space: nowrap;
+}
+
+/* =====================================================
+   COLLAPSED LINKS
+===================================================== */
+
+.employee-sidebar.collapsed .employee-sidebar-navigation {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.employee-sidebar.collapsed .employee-sidebar-link {
+    justify-content: center;
+    padding: 0;
+}
+
+.employee-sidebar.collapsed .employee-sidebar-icon {
+    font-size: 21px;
+}
+
+/* =====================================================
+   FOOTER
+===================================================== */
+
+.employee-sidebar-footer {
+    padding: 15px 14px 28px;
+    border-top: 1px solid #f0f0f0;
+    flex-shrink: 0;
+}
+
+.employee-logout-link {
+    color: #dc5555;
+}
+
+.employee-logout-link:hover {
+    background: #fff0f0;
+    color: #c93636;
+}
+
+.employee-logout-link .employee-sidebar-icon {
+    font-size: 19px;
+}
+
+/* =====================================================
+   TOGGLE BUTTON
+===================================================== */
+
+.employee-sidebar-toggle {
+    position: absolute;
+    top: 100px;
+    right: -14px;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #eeeeee;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #666666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    transition: all 0.2s ease;
+}
+
+.employee-sidebar-toggle:hover {
+    background: #f58220;
+    color: #ffffff;
+    border-color: #f58220;
+}
+
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+.employee-sidebar-navigation::-webkit-scrollbar {
+    width: 4px;
+}
+
+.employee-sidebar-navigation::-webkit-scrollbar-thumb {
+    background: #e2e6ea;
+    border-radius: 10px;
+}
+
+.employee-sidebar-navigation::-webkit-scrollbar-thumb:hover {
+    background: #cbd2d9;
+}
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 768px) {
+    .employee-sidebar {
+        width: 78px;
+    }
+
+    .employee-sidebar .employee-brand-info,
+    .employee-sidebar .employee-section-title,
+    .employee-sidebar .employee-link-label {
+        display: none;
+    }
+
+    .employee-sidebar .employee-sidebar-brand {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .employee-sidebar .employee-sidebar-link {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .employee-sidebar .employee-sidebar-navigation {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+}

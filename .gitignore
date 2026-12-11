@@ -1,0 +1,48 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build
+build/
+dist/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local backups and audit reports
+backend.zip
+backend_audit_*.txt
+
+ai-service/app/test_15MB.pdf
+
+# Uploaded supplier documents (local data)
+backend/uploads/
+
+# Playwright generated reports and artifacts
+tests/test-results/
+tests/playwright-report/
+
+# Local quote test documents and media
+ai-service/Test devis/

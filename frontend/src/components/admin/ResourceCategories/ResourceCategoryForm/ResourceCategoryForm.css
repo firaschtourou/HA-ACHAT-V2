@@ -1,0 +1,322 @@
+
+/* ==================================================
+   RESOURCE CATEGORY FORM
+================================================== */
+
+.resource-category-form {
+    width: 100%;
+    background: #ffffff;
+}
+
+/* ==================================================
+   FORM BODY
+================================================== */
+
+.resource-category-form__body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 4px 0;
+}
+
+/* ==================================================
+   FORM FIELDS
+================================================== */
+
+.resource-category-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.resource-category-form__field > label {
+    color: #374151;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.resource-category-form__field > label span {
+    color: #dc2626;
+}
+
+.resource-category-form__field input,
+.resource-category-form__field select,
+.resource-category-form__field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid #dce1e5;
+    border-radius: 9px;
+    outline: none;
+    background: #ffffff;
+    color: #263238;
+    font-family: inherit;
+    font-size: 13px;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+.resource-category-form__field input,
+.resource-category-form__field select {
+    height: 44px;
+}
+
+.resource-category-form__field textarea {
+    min-height: 105px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.resource-category-form__field input::placeholder,
+.resource-category-form__field textarea::placeholder {
+    color: #a0aab0;
+}
+
+.resource-category-form__field input:focus,
+.resource-category-form__field select:focus,
+.resource-category-form__field textarea:focus {
+    border-color: #f58220;
+    box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.12);
+}
+
+.resource-category-form__field input:disabled,
+.resource-category-form__field select:disabled,
+.resource-category-form__field textarea:disabled {
+    background: #f5f6f7;
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+
+/* ==================================================
+   VALIDATION
+================================================== */
+
+.resource-category-form__field .is-invalid {
+    border-color: #dc2626;
+    background: #fffafa;
+}
+
+.resource-category-form__field .is-invalid:focus {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.resource-category-form__error {
+    color: #dc2626;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* ==================================================
+   SUBMIT ERROR
+================================================== */
+
+.resource-category-form__submit-error {
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* ==================================================
+   CHARACTER COUNT
+================================================== */
+
+.resource-category-form__character-count {
+    align-self: flex-end;
+    color: #9ca3af;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==================================================
+   STATUS
+================================================== */
+
+.resource-category-form__status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid #e8ecef;
+    border-radius: 10px;
+    background: #f9fafb;
+}
+
+.resource-category-form__status strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.resource-category-form__status p {
+    margin: 0;
+    color: #89949a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* ==================================================
+   STATUS SWITCH
+================================================== */
+
+.resource-category-form__switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.resource-category-form__switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.resource-category-form__slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    background: #d1d5db;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.resource-category-form__slider::before {
+    position: absolute;
+    bottom: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    content: "";
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s ease;
+}
+
+.resource-category-form__switch input:checked
++ .resource-category-form__slider {
+    background: #f58220;
+}
+
+.resource-category-form__switch input:checked
++ .resource-category-form__slider::before {
+    transform: translateX(20px);
+}
+
+.resource-category-form__switch input:focus-visible
++ .resource-category-form__slider {
+    outline: 3px solid rgba(245, 130, 32, 0.2);
+    outline-offset: 3px;
+}
+
+.resource-category-form__switch input:disabled
++ .resource-category-form__slider {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ==================================================
+   MODAL FOOTER BUTTONS
+   The footer itself is managed by Modal.jsx
+================================================== */
+
+.resource-category-form__cancel,
+.resource-category-form__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 17px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.resource-category-form__cancel svg,
+.resource-category-form__submit svg {
+    width: 16px;
+    height: 16px;
+}
+
+.resource-category-form__cancel {
+    border-color: #e5e7eb;
+    background: #ffffff;
+    color: #536168;
+}
+
+.resource-category-form__cancel:hover:not(:disabled) {
+    border-color: #d1d5db;
+    background: #f8fafb;
+}
+
+.resource-category-form__submit {
+    background: #f58220;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(245, 130, 32, 0.16);
+}
+
+.resource-category-form__submit:hover:not(:disabled) {
+    background: #e97312;
+    box-shadow: 0 4px 10px rgba(245, 130, 32, 0.22);
+    transform: translateY(-1px);
+}
+
+.resource-category-form__cancel:disabled,
+.resource-category-form__submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ==================================================
+   RESPONSIVE
+================================================== */
+
+@media (max-width: 600px) {
+    .resource-category-form__body {
+        gap: 16px;
+    }
+
+    .resource-category-form__status {
+        align-items: flex-start;
+        padding: 13px;
+    }
+
+    .resource-category-form__cancel,
+    .resource-category-form__submit {
+        min-height: 43px;
+    }
+}
+
+/* ==================================================
+   REDUCED MOTION
+================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .resource-category-form *,
+    .resource-category-form *::before,
+    .resource-category-form *::after {
+        transition-duration: 0.01ms !important;
+    }
+}

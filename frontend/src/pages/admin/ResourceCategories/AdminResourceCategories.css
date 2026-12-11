@@ -1,0 +1,659 @@
+
+/* =========================================================
+   ADMIN RESOURCE CATEGORIES
+   Premium UI — HA Resource Management
+========================================================= */
+
+.admin-resource-categories {
+    --categories-primary: #f58220;
+    --categories-primary-dark: #e87212;
+    --categories-primary-soft: #fff3e8;
+    --categories-text: #263238;
+    --categories-muted: #78858c;
+    --categories-border: #e9eef1;
+    --categories-surface: #ffffff;
+    --categories-background: #f7f9fb;
+
+    width: 100%;
+    min-width: 0;
+    padding: 32px;
+    color: var(--categories-text);
+    animation: categoriesFadeIn 0.35s ease;
+}
+
+@keyframes categoriesFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.admin-resource-categories__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    margin-bottom: 30px;
+}
+
+.admin-resource-categories__heading {
+    display: flex;
+    align-items: center;
+    gap: 19px;
+    min-width: 0;
+}
+
+.admin-resource-categories__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 66px;
+    height: 66px;
+    color: var(--categories-primary);
+    background: linear-gradient(145deg, #fff4e9, #ffe8d3);
+    border: 1px solid #ffe3ca;
+    border-radius: 19px;
+    font-size: 29px;
+    box-shadow: 0 5px 15px rgba(245, 130, 32, 0.08);
+}
+
+.admin-resource-categories__heading h1 {
+    margin: 0 0 8px;
+    color: var(--categories-text);
+    font-size: 29px;
+    font-weight: 780;
+    line-height: 1.2;
+    letter-spacing: -0.8px;
+}
+
+.admin-resource-categories__heading p {
+    margin: 0;
+    color: var(--categories-muted);
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.admin-resource-categories__header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+/* =========================================================
+   HEADER BUTTONS
+========================================================= */
+
+.admin-resource-categories__refresh,
+.admin-resource-categories__add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 21px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background 0.22s ease,
+        color 0.22s ease,
+        border-color 0.22s ease,
+        transform 0.22s ease,
+        box-shadow 0.22s ease;
+}
+
+.admin-resource-categories__refresh svg,
+.admin-resource-categories__add svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.admin-resource-categories__refresh {
+    color: #536168;
+    background: #ffffff;
+    border-color: #e5eaed;
+    box-shadow: 0 2px 5px rgba(30, 45, 55, 0.025);
+}
+
+.admin-resource-categories__refresh:hover {
+    color: var(--categories-text);
+    background: #f5f7f8;
+    border-color: #d5dde1;
+    transform: translateY(-2px);
+}
+
+.admin-resource-categories__add {
+    color: #ffffff;
+    background: linear-gradient(
+        135deg,
+        #f79335,
+        var(--categories-primary)
+    );
+    box-shadow: 0 5px 13px rgba(245, 130, 32, 0.20);
+}
+
+.admin-resource-categories__add:hover {
+    background: linear-gradient(
+        135deg,
+        var(--categories-primary-dark),
+        #dc6810
+    );
+    box-shadow: 0 7px 18px rgba(245, 130, 32, 0.28);
+    transform: translateY(-2px);
+}
+
+.admin-resource-categories__refresh:active,
+.admin-resource-categories__add:active {
+    transform: translateY(0);
+}
+
+.admin-resource-categories__refresh:disabled,
+.admin-resource-categories__add:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.admin-resource-categories__refresh-icon--spinning {
+    animation: categoriesSpin 0.8s linear infinite;
+}
+
+/* =========================================================
+   SUMMARY
+========================================================= */
+
+.admin-resource-categories__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 310px));
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.admin-resource-categories__summary-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 19px;
+    min-width: 0;
+    min-height: 122px;
+    padding: 24px 25px;
+    overflow: hidden;
+    background: var(--categories-surface);
+    border: 1px solid var(--categories-border);
+    border-radius: 17px;
+    box-shadow: 0 3px 12px rgba(30, 45, 55, 0.035);
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.admin-resource-categories__summary-card::after {
+    position: absolute;
+    right: -25px;
+    bottom: -48px;
+    width: 125px;
+    height: 125px;
+    background: radial-gradient(
+        circle,
+        rgba(245, 130, 32, 0.10),
+        transparent 70%
+    );
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.admin-resource-categories__summary-card:hover {
+    border-color: #f7d7bd;
+    box-shadow: 0 9px 24px rgba(30, 45, 55, 0.075);
+    transform: translateY(-3px);
+}
+
+.admin-resource-categories__summary-icon {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 58px;
+    height: 58px;
+    color: var(--categories-primary);
+    background: var(--categories-primary-soft);
+    border: 1px solid #ffe5d0;
+    border-radius: 16px;
+    font-size: 25px;
+}
+
+.admin-resource-categories__summary-card > div:last-child {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.admin-resource-categories__summary-card span {
+    color: var(--categories-muted);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.admin-resource-categories__summary-card strong {
+    color: var(--categories-text);
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   MAIN CONTENT
+========================================================= */
+
+.admin-resource-categories__content {
+    min-width: 0;
+    overflow: hidden;
+    background: var(--categories-surface);
+    border: 1px solid var(--categories-border);
+    border-radius: 18px;
+    box-shadow: 0 3px 14px rgba(30, 45, 55, 0.035);
+}
+
+.admin-resource-categories__content-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    min-height: 91px;
+    padding: 23px 27px;
+    background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #fdfefe 100%
+    );
+    border-bottom: 1px solid var(--categories-border);
+}
+
+.admin-resource-categories__content-header h2 {
+    margin: 0;
+    color: var(--categories-text);
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.3px;
+}
+
+.admin-resource-categories__content-header p {
+    margin: 7px 0 0;
+    color: var(--categories-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* =========================================================
+   LOADING
+========================================================= */
+
+.admin-resource-categories__loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 17px;
+    min-height: 320px;
+    padding: 45px 20px;
+    color: var(--categories-muted);
+    font-size: 14px;
+    font-weight: 550;
+}
+
+.admin-resource-categories__spinner {
+    width: 42px;
+    height: 42px;
+    border: 4px solid #ffe8d7;
+    border-top-color: var(--categories-primary);
+    border-right-color: var(--categories-primary);
+    border-radius: 50%;
+    animation: categoriesSpin 0.8s linear infinite;
+}
+
+@keyframes categoriesSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* =========================================================
+   ERROR
+========================================================= */
+
+.admin-resource-categories__error {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin: 20px 25px;
+    padding: 17px 19px;
+    color: #b42318;
+    background: #fff4f2;
+    border: 1px solid #fbd8d3;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* =========================================================
+   PAGINATION
+========================================================= */
+
+.admin-resource-categories__pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    min-height: 76px;
+    padding: 17px 26px;
+    color: var(--categories-muted);
+    background: #fcfdfe;
+    border-top: 1px solid var(--categories-border);
+    font-size: 14px;
+    font-weight: 550;
+}
+
+.admin-resource-categories__pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.admin-resource-categories__pagination-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    color: #536168;
+    background: #ffffff;
+    border: 1px solid #e2e8eb;
+    border-radius: 11px;
+    font-size: 18px;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.admin-resource-categories__pagination-actions button:hover:not(:disabled) {
+    color: var(--categories-primary);
+    background: var(--categories-primary-soft);
+    border-color: #f6c69f;
+    transform: translateY(-2px);
+}
+
+.admin-resource-categories__pagination-actions button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.admin-resource-categories__pagination-actions button:disabled {
+    color: #c1c9cd;
+    background: #f7f9fa;
+    border-color: #edf0f2;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   FILTERS AREA
+========================================================= */
+
+.admin-resource-categories > * + .admin-resource-categories__content {
+    margin-top: 24px;
+}
+
+/* =========================================================
+   FOCUS ACCESSIBILITY
+========================================================= */
+
+.admin-resource-categories button:focus-visible {
+    outline: 3px solid rgba(245, 130, 32, 0.28);
+    outline-offset: 3px;
+}
+
+.admin-resource-categories button:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1100px) {
+    .admin-resource-categories {
+        padding: 25px;
+    }
+
+    .admin-resource-categories__header {
+        gap: 20px;
+    }
+
+    .admin-resource-categories__heading h1 {
+        font-size: 26px;
+    }
+
+    .admin-resource-categories__summary-card {
+        padding: 21px;
+    }
+}
+
+/* =========================================================
+   SMALL TABLET
+========================================================= */
+
+@media (max-width: 800px) {
+    .admin-resource-categories {
+        padding: 21px;
+    }
+
+    .admin-resource-categories__header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .admin-resource-categories__header-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .admin-resource-categories__summary {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 600px) {
+    .admin-resource-categories {
+        padding: 15px;
+    }
+
+    .admin-resource-categories__header {
+        gap: 19px;
+        margin-bottom: 23px;
+    }
+
+    .admin-resource-categories__heading {
+        align-items: flex-start;
+        gap: 13px;
+    }
+
+    .admin-resource-categories__icon {
+        width: 49px;
+        height: 49px;
+        border-radius: 14px;
+        font-size: 22px;
+    }
+
+    .admin-resource-categories__heading h1 {
+        margin-bottom: 6px;
+        font-size: 21px;
+        letter-spacing: -0.4px;
+    }
+
+    .admin-resource-categories__heading p {
+        font-size: 13px;
+    }
+
+    .admin-resource-categories__header-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        gap: 9px;
+    }
+
+    .admin-resource-categories__refresh,
+    .admin-resource-categories__add {
+        min-width: 0;
+        min-height: 45px;
+        padding: 0 10px;
+        gap: 7px;
+        border-radius: 10px;
+        font-size: 12px;
+    }
+
+    .admin-resource-categories__refresh svg,
+    .admin-resource-categories__add svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .admin-resource-categories__summary {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 21px;
+    }
+
+    .admin-resource-categories__summary-card {
+        min-height: 102px;
+        padding: 19px;
+        border-radius: 14px;
+    }
+
+    .admin-resource-categories__summary-icon {
+        width: 49px;
+        height: 49px;
+        border-radius: 13px;
+        font-size: 22px;
+    }
+
+    .admin-resource-categories__summary-card strong {
+        font-size: 27px;
+    }
+
+    .admin-resource-categories__summary-card span {
+        font-size: 13px;
+    }
+
+    .admin-resource-categories__content {
+        border-radius: 14px;
+    }
+
+    .admin-resource-categories__content-header {
+        min-height: 75px;
+        padding: 18px;
+    }
+
+    .admin-resource-categories__content-header h2 {
+        font-size: 17px;
+    }
+
+    .admin-resource-categories__content-header p {
+        font-size: 12px;
+    }
+
+    .admin-resource-categories__loading {
+        min-height: 250px;
+        font-size: 13px;
+    }
+
+    .admin-resource-categories__pagination {
+        align-items: center;
+        min-height: 68px;
+        padding: 14px 17px;
+        font-size: 12px;
+    }
+
+    .admin-resource-categories__pagination-actions button {
+        width: 38px;
+        height: 38px;
+        border-radius: 9px;
+    }
+
+    .admin-resource-categories__error {
+        margin: 15px;
+        padding: 13px;
+        font-size: 12px;
+    }
+}
+
+/* =========================================================
+   EXTRA SMALL MOBILE
+========================================================= */
+
+@media (max-width: 380px) {
+    .admin-resource-categories {
+        padding: 11px;
+    }
+
+    .admin-resource-categories__heading h1 {
+        font-size: 19px;
+    }
+
+    .admin-resource-categories__heading p {
+        font-size: 12px;
+    }
+
+    .admin-resource-categories__refresh,
+    .admin-resource-categories__add {
+        font-size: 11px;
+    }
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-resource-categories,
+    .admin-resource-categories *,
+    .admin-resource-categories *::before,
+    .admin-resource-categories *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
