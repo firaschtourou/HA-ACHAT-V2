@@ -1,0 +1,929 @@
+
+/* =========================================================
+   HA ACHAT — MANAGER QUOTES
+   Design system: Orange #f58220
+========================================================= */
+
+.manager-quotes-page {
+    --mq-primary: #f58220;
+    --mq-primary-dark: #df6d0b;
+    --mq-primary-soft: #fff3e8;
+    --mq-text: #202938;
+    --mq-muted: #7b8493;
+    --mq-border: #e9edf2;
+    --mq-surface: #ffffff;
+    --mq-background: #f7f8fa;
+
+    width: 100%;
+    min-height: 100%;
+    padding: 30px;
+    color: var(--mq-text);
+    background: var(--mq-background);
+    font-family: inherit;
+    animation: mqPageEnter 0.35s ease both;
+}
+
+@keyframes mqPageEnter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.manager-quotes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 28px;
+}
+
+.manager-quotes-eyebrow {
+    display: inline-block;
+    margin-bottom: 9px;
+    color: var(--mq-primary-dark);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.manager-quotes-header h1 {
+    margin: 0;
+    color: #17202e;
+    font-size: clamp(25px, 3vw, 32px);
+    font-weight: 800;
+    letter-spacing: -0.8px;
+}
+
+.manager-quotes-header p {
+    max-width: 650px;
+    margin: 9px 0 0;
+    color: var(--mq-muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.mq-refresh-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 43px;
+    padding: 0 17px;
+    border: 1px solid #f5c89f;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--mq-primary-dark);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+    white-space: nowrap;
+}
+
+.mq-refresh-button:hover:not(:disabled) {
+    border-color: var(--mq-primary);
+    background: var(--mq-primary-soft);
+    transform: translateY(-2px);
+}
+
+.mq-refresh-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.mq-refresh-icon {
+    display: inline-block;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.mq-refresh-icon.spinning {
+    animation: mqRotate 0.8s linear infinite;
+}
+
+@keyframes mqRotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* =========================================================
+   STATISTICS
+========================================================= */
+
+.mq-statistics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 17px;
+    margin-bottom: 20px;
+}
+
+.mq-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+    padding: 21px 19px;
+    border: 1px solid var(--mq-border);
+    border-radius: 15px;
+    background: var(--mq-surface);
+    box-shadow: 0 3px 12px rgba(24, 39, 75, 0.035);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.mq-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 24px rgba(24, 39, 75, 0.075);
+}
+
+.mq-stat-icon {
+    display: flex;
+    flex: 0 0 48px;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+.mq-stat-icon.orange {
+    background: #fff0e2;
+    color: #ed7918;
+}
+
+.mq-stat-icon.blue {
+    background: #eaf2ff;
+    color: #4381d8;
+}
+
+.mq-stat-icon.purple {
+    background: #f1edff;
+    color: #8065d9;
+}
+
+.mq-stat-icon.green {
+    background: #e8f8f0;
+    color: #279b68;
+}
+
+.mq-stat-card > div:last-child {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mq-stat-card span {
+    margin-bottom: 5px;
+    color: var(--mq-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.mq-stat-card strong {
+    color: #1d2735;
+    font-size: 25px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.mq-stat-card small {
+    margin-top: 5px;
+    color: #9aa2ae;
+    font-size: 11px;
+}
+
+/* =========================================================
+   OVERVIEW AMOUNT
+========================================================= */
+
+.mq-overview-card {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 25px;
+    padding: 25px 28px;
+    border-radius: 16px;
+    background: linear-gradient(115deg, #f58220 0%, #ee7412 58%, #dc650c 100%);
+    box-shadow: 0 9px 22px rgba(245, 130, 32, 0.17);
+}
+
+.mq-overview-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.mq-overview-label {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+}
+
+.mq-overview-card h2 {
+    margin: 9px 0 5px;
+    color: #fff;
+    font-size: clamp(25px, 4vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.7px;
+}
+
+.mq-overview-card p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.83);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.mq-overview-decoration {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.13);
+    color: #fff;
+    font-size: 21px;
+    font-weight: 800;
+    transform: rotate(8deg);
+}
+
+/* =========================================================
+   LIST SECTION
+========================================================= */
+
+.mq-list-section {
+    overflow: hidden;
+    border: 1px solid var(--mq-border);
+    border-radius: 16px;
+    background: var(--mq-surface);
+    box-shadow: 0 3px 14px rgba(24, 39, 75, 0.035);
+}
+
+.mq-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 23px 24px 19px;
+}
+
+.mq-section-heading h2 {
+    margin: 0;
+    color: #202a38;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.mq-section-heading p {
+    margin: 6px 0 0;
+    color: var(--mq-muted);
+    font-size: 12px;
+}
+
+.mq-results-count {
+    padding: 7px 11px;
+    border: 1px solid #f6d5b8;
+    border-radius: 8px;
+    background: #fff7f0;
+    color: #d66b12;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   TOOLBAR
+========================================================= */
+
+.mq-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 24px 20px;
+}
+
+.mq-search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 180px;
+    height: 43px;
+    padding: 0 13px;
+    border: 1px solid #e4e8ee;
+    border-radius: 9px;
+    background: #fff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mq-search:focus-within {
+    border-color: var(--mq-primary);
+    box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.09);
+}
+
+.mq-search > span {
+    color: #929baa;
+    font-size: 23px;
+    line-height: 1;
+}
+
+.mq-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--mq-text);
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.mq-search input::placeholder {
+    color: #a3aab5;
+}
+
+.mq-toolbar select {
+    min-width: 145px;
+    height: 43px;
+    padding: 0 31px 0 12px;
+    border: 1px solid #e4e8ee;
+    border-radius: 9px;
+    outline: none;
+    background-color: #fff;
+    color: #596273;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.mq-toolbar select:focus {
+    border-color: var(--mq-primary);
+}
+
+/* =========================================================
+   TABLE
+========================================================= */
+
+.mq-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d9dfe7 transparent;
+}
+
+.mq-table {
+    width: 100%;
+    min-width: 1100px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.mq-table thead {
+    background: #f8f9fb;
+}
+
+.mq-table th {
+    padding: 14px 15px;
+    border-top: 1px solid #edf0f4;
+    border-bottom: 1px solid #edf0f4;
+    color: #8992a0;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.55px;
+    white-space: nowrap;
+}
+
+.mq-table th:first-child,
+.mq-table td:first-child {
+    padding-left: 24px;
+}
+
+.mq-table th:last-child,
+.mq-table td:last-child {
+    padding-right: 24px;
+}
+
+.mq-table td {
+    padding: 16px 15px;
+    border-bottom: 1px solid #f0f2f5;
+    color: #394454;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.mq-table tbody tr {
+    transition: background-color 0.18s ease;
+}
+
+.mq-table tbody tr:hover {
+    background: #fffbf7;
+}
+
+.mq-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Quote reference */
+
+.mq-quote-reference,
+.mq-request-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mq-quote-reference strong,
+.mq-request-cell strong {
+    color: #273345;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.mq-quote-reference small,
+.mq-request-cell small {
+    max-width: 180px;
+    overflow: hidden;
+    color: #929baa;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Supplier */
+
+.mq-supplier-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 160px;
+}
+
+.mq-avatar {
+    display: flex;
+    flex: 0 0 35px;
+    align-items: center;
+    justify-content: center;
+    width: 35px;
+    height: 35px;
+    border-radius: 10px;
+    background: #fff0e3;
+    color: #e97917;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.mq-supplier-cell > div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.mq-supplier-cell strong {
+    max-width: 150px;
+    overflow: hidden;
+    color: #303b4a;
+    font-size: 11px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mq-supplier-cell small {
+    max-width: 150px;
+    overflow: hidden;
+    color: #929baa;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mq-requester-name {
+    display: inline-block;
+    max-width: 145px;
+    overflow: hidden;
+    color: #596474;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mq-amount {
+    color: #253246;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.mq-date {
+    color: #687384;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   STATUS BADGES
+========================================================= */
+
+.mq-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 25px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.mq-status-warning {
+    background: #fff5df;
+    color: #b77b12;
+}
+
+.mq-status-success {
+    background: #e8f7ef;
+    color: #218653;
+}
+
+.mq-status-danger {
+    background: #fff0ef;
+    color: #d34d45;
+}
+
+.mq-status-info {
+    background: #eaf3ff;
+    color: #3475c5;
+}
+
+/* =========================================================
+   ACTION BUTTON
+========================================================= */
+
+.mq-view-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid #f5d1b2;
+    border-radius: 8px;
+    background: #fff8f2;
+    color: #dc7119;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.mq-view-button span {
+    font-size: 15px;
+    transition: transform 0.2s ease;
+}
+
+.mq-view-button:hover {
+    border-color: var(--mq-primary);
+    background: var(--mq-primary);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(245, 130, 32, 0.17);
+}
+
+.mq-view-button:hover span {
+    transform: translateX(3px);
+}
+
+/* =========================================================
+   LOADING
+========================================================= */
+
+.mq-loading-state {
+    display: flex;
+    min-height: 260px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.mq-spinner {
+    width: 37px;
+    height: 37px;
+    border: 3px solid #ffe4cf;
+    border-top-color: var(--mq-primary);
+    border-radius: 50%;
+    animation: mqRotate 0.8s linear infinite;
+}
+
+.mq-loading-state p {
+    margin: 0;
+    color: #8992a0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+.mq-empty-state {
+    display: flex;
+    min-height: 290px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 35px 20px;
+    text-align: center;
+}
+
+.mq-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 65px;
+    height: 65px;
+    margin-bottom: 17px;
+    border-radius: 18px;
+    background: #fff2e7;
+    color: var(--mq-primary);
+    font-size: 29px;
+}
+
+.mq-empty-state h3 {
+    margin: 0;
+    color: #293546;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.mq-empty-state p {
+    max-width: 390px;
+    margin: 9px 0 17px;
+    color: #929baa;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.mq-empty-state button {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid #f3c9a5;
+    border-radius: 8px;
+    background: #fff8f2;
+    color: #d96d15;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.mq-empty-state button:hover {
+    background: var(--mq-primary);
+    color: #fff;
+}
+
+/* =========================================================
+   ERROR STATE
+========================================================= */
+
+.mq-error-state {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 0 24px 20px;
+    padding: 15px;
+    border: 1px solid #f3cccc;
+    border-radius: 10px;
+    background: #fff7f6;
+}
+
+.mq-error-icon {
+    display: flex;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #ffe6e4;
+    color: #cf4942;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.mq-error-state > div:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+}
+
+.mq-error-state strong {
+    color: #b93e37;
+    font-size: 12px;
+}
+
+.mq-error-state p {
+    margin: 4px 0 0;
+    color: #946b68;
+    font-size: 11px;
+}
+
+.mq-error-state button {
+    padding: 8px 12px;
+    border: 1px solid #efc2bf;
+    border-radius: 7px;
+    background: #fff;
+    color: #bc4841;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* =========================================================
+   RESPONSIVE — TABLET
+========================================================= */
+
+@media (max-width: 1100px) {
+    .manager-quotes-page {
+        padding: 24px;
+    }
+
+    .mq-statistics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mq-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .mq-search {
+        flex-basis: 100%;
+    }
+
+    .mq-toolbar select {
+        flex: 1;
+    }
+}
+
+/* =========================================================
+   RESPONSIVE — MOBILE
+========================================================= */
+
+@media (max-width: 650px) {
+    .manager-quotes-page {
+        padding: 17px 13px;
+    }
+
+    .manager-quotes-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .manager-quotes-header h1 {
+        font-size: 25px;
+    }
+
+    .manager-quotes-header p {
+        font-size: 12px;
+    }
+
+    .mq-refresh-button {
+        width: 100%;
+    }
+
+    .mq-statistics {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .mq-stat-card {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 11px;
+        padding: 15px 13px;
+        border-radius: 12px;
+    }
+
+    .mq-stat-icon {
+        width: 39px;
+        height: 39px;
+        flex-basis: 39px;
+        border-radius: 10px;
+        font-size: 19px;
+    }
+
+    .mq-stat-card strong {
+        font-size: 22px;
+    }
+
+    .mq-stat-card span {
+        font-size: 10px;
+    }
+
+    .mq-stat-card small {
+        font-size: 9px;
+    }
+
+    .mq-overview-card {
+        padding: 21px 18px;
+        border-radius: 13px;
+    }
+
+    .mq-overview-decoration {
+        width: 55px;
+        height: 55px;
+        border-radius: 15px;
+        font-size: 16px;
+    }
+
+    .mq-overview-card p {
+        max-width: 230px;
+        font-size: 10px;
+    }
+
+    .mq-list-section {
+        border-radius: 12px;
+    }
+
+    .mq-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 18px 15px;
+    }
+
+    .mq-section-heading h2 {
+        font-size: 17px;
+    }
+
+    .mq-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 0 15px 17px;
+    }
+
+    .mq-search {
+        flex: none;
+        width: 100%;
+        height: 41px;
+    }
+
+    .mq-toolbar select {
+        width: 100%;
+        min-width: 0;
+        flex: none;
+        height: 41px;
+    }
+
+    .mq-error-state {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        margin: 0 15px 17px;
+    }
+
+    .mq-error-state > div:nth-child(2) {
+        flex-basis: calc(100% - 50px);
+    }
+
+    .mq-error-state button {
+        margin-left: 45px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .manager-quotes-page,
+    .mq-refresh-icon,
+    .mq-spinner {
+        animation: none;
+    }
+
+    .manager-quotes-page *,
+    .manager-quotes-page *::before,
+    .manager-quotes-page *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}

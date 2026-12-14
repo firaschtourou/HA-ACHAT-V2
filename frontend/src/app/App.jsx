@@ -1,4 +1,4 @@
-
+﻿
 import React from "react";
 
 import {
@@ -35,6 +35,11 @@ import MyTracking from "../pages/employee/MyTracking/MyTracking";
 
 // Manager pages
 import ManagerDashboard from "../pages/manager/Dashboard/Dashboard";
+import ManagerRequests from "../pages/manager/Requests/ManagerRequests";
+import Quotes from "../pages/manager/Quotes/Quotes";
+import QuoteDetails from "../pages/manager/QuoteDetails/QuoteDetails";
+import PurchaseOrderTracking from "../pages/manager/PurchaseOrderTracking/PurchaseOrderTracking";
+import ManagerRequestDetails from "../pages/manager/RequestDetails/RequestDetails"
 
 
 const Unauthorized = () => (
@@ -124,27 +129,27 @@ function App() {
 
                         <Route
                             path="requests"
-                            element={<DashboardPlaceholder role="Manager" />}
+                            element={<ManagerRequests />}
                         />
 
                         <Route
                             path="requests/:id"
-                            element={<DashboardPlaceholder role="Manager" />}
+                            element={<ManagerRequestDetails />}
                         />
 
                         <Route
                             path="quotes"
-                            element={<DashboardPlaceholder role="Manager" />}
+                            element={<Quotes />}
                         />
 
                         <Route
                             path="quotes/:quoteId"
-                            element={<DashboardPlaceholder role="Manager" />}
+                            element={<QuoteDetails />}
                         />
 
                         <Route
                             path="purchase-order-tracking"
-                            element={<DashboardPlaceholder role="Manager" />}
+                            element={<PurchaseOrderTracking />}
                         />
                     </Route>
 

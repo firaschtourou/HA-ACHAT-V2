@@ -33,6 +33,78 @@ const getDashboard = async (req, res) => {
     }
 };
 
+/* =========================================================
+   DÉPARTEMENTS, CATÉGORIES ET BÉNÉFICIAIRES
+========================================================= */
+
+const getDepartments = async (req, res) => {
+    try {
+        const data = await service.getManagerDepartments(
+            req.user.id
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Départements récupérés avec succès.",
+            data,
+        });
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+const getDepartmentCategories = async (req, res) => {
+    try {
+        const data = await service.getManagerDepartmentCategories(
+            req.user.id,
+            req.params.departmentId
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Catégories récupérées avec succès.",
+            data,
+        });
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+const getDepartmentBeneficiaries = async (req, res) => {
+    try {
+        const data = await service.getManagerDepartmentBeneficiaries(
+            req.user.id,
+            req.params.departmentId
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Bénéficiaires récupérés avec succès.",
+            data,
+        });
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+
+const createRequestItem = async (req, res) => {
+    try {
+        const data = await service.addManagerRequestItem(
+            req.user.id,
+            req.params.id,
+            req.body
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: "Article ajouté avec succès.",
+            data,
+        });
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
 
 const getRequests = async (req, res, next) => {
   try {
@@ -377,6 +449,9 @@ const getManagerPurchaseOrderReceipts = async (req, res) => {
 
 module.exports = {
     getDashboard,
+    getDepartments,
+    getDepartmentCategories,
+    getDepartmentBeneficiaries,
     getRequests,
     getRequestById,
     updateRequest,
@@ -391,4 +466,5 @@ module.exports = {
     getManagerQuoteById,
     getManagerQuotesByRequestId,
     getManagerPurchaseOrderReceipts,
+    createRequestItem,
 };

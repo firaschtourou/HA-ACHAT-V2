@@ -1,5 +1,12 @@
 const pool = require("../config/database");
 const repository = require("../repositories/managerRequests.repository");
+const employeeRequestsRepository = require(
+    "../repositories/employeeRequests.repository"
+);
+
+const employeeResourcesRepository = require(
+    "../repositories/employeeResources.repository"
+);
 
 const createError = (message, statusCode) => {
     const error = new Error(message);
@@ -766,6 +773,368 @@ const deleteManagerRequestItem = async (
     } finally {
         client.release();
     }
+};
+
+
+const addManagerRequestItem = async (
+    userId,
+    requestId,
+    input = {}
+) => {
+    const managerId = toPositiveId(userId, "Utilisateur");
+    const id = toPositiveId(requestId, "Demande");
+
+    const MAX_ITEMS = 50;
+    const MAX_QUANTITY = 100;
+    const MAX_ARTICLE_NAME_LENGTH = 200;
+    const MAX_NOTE_LENGTH = 500;
+
+    // Validation de la catégorie.
+    const resourceCategoryId = toPositiveId(
+        input.resourceCategoryId ?? input.resource_category_id,
+        "Catégorie"
+    );
+
+    // Validation du département bénéficiaire.
+    const beneficiaryDepartmentId = toPositiveId(
+        input.beneficiaryDepartmentId ??
+        input.beneficiary_department_id,
+        "Département bénéficiaire"
+    );
+
+    // Validation de la quantité.
+    const quantity = Number(input.quantity);
+
+    if (
+        !Number.isSafeInteger(quantity) ||
+        quantity < 1 ||
+        quantity > MAX_QUANTITY
+    ) {
+        throw createError(
+            `La quantité doit être comprise entre 1 et ${MAX_QUANTITY}.`,
+            400
+        );
+    }
+
+    // Validation des bénéficiaires.
+    let beneficiaryUserIds =
+        input.beneficiaryUserIds ??
+        input.beneficiary_user_ids;
+
+    if (!Array.isArray(beneficiaryUserIds)) {
+        const singleBeneficiary =
+            input.beneficiaryUserId ??
+            input.beneficiary_user_id;
+
+        beneficiaryUserIds =
+            singleBeneficiary !== undefined &&
+            singleBeneficiary !== null
+                ? [singleBeneficiary]
+                : [];
+    }
+
+    if (beneficiaryUserIds.length === 0) {
+        throw createError(
+            "Veuillez sélectionner au moins un bénéficiaire.",
+            400
+        );
+    }
+
+    beneficiaryUserIds = beneficiaryUserIds.map((value) =>
+        toPositiveId(value, "Bénéficiaire")
+    );
+
+    if (
+        new Set(beneficiaryUserIds).size !==
+        beneficiaryUserIds.length
+    ) {
+        throw createError(
+            "Un même bénéficiaire ne peut pas être ajouté plusieurs fois.",
+            400
+        );
+    }
+
+    if (beneficiaryUserIds.length > quantity) {
+        throw createError(
+            "Le nombre de bénéficiaires ne peut pas dépasser la quantité.",
+            400
+        );
+    }
+
+    // Validation de la priorité individuelle.
+    const priority = String(input.priority || "MOYENNE")
+        .trim()
+        .toUpperCase();
+
+    const allowedPriorities = [
+        "FAIBLE",
+        "MOYENNE",
+        "HAUTE",
+        "URGENTE",
+    ];
+
+    if (!allowedPriorities.includes(priority)) {
+        throw createError("Priorité invalide.", 400);
+    }
+
+    // Validation du nom de l'article.
+    const articleName = typeof (
+        input.articleName ?? input.article_name
+    ) === "string"
+        ? (input.articleName ?? input.article_name).trim()
+        : "";
+
+    if (articleName.length > MAX_ARTICLE_NAME_LENGTH) {
+        throw createError(
+            `Le nom de l'article ne peut pas dépasser ${MAX_ARTICLE_NAME_LENGTH} caractères.`,
+            400
+        );
+    }
+
+    // Validation de la note.
+    const rawNote = input.note;
+
+    if (
+        rawNote !== undefined &&
+        rawNote !== null &&
+        typeof rawNote !== "string"
+    ) {
+        throw createError(
+            "La note doit être une chaîne de caractères.",
+            400
+        );
+    }
+
+    const note = typeof rawNote === "string"
+        ? rawNote.trim()
+        : "";
+
+    if (note.length > MAX_NOTE_LENGTH) {
+        throw createError(
+            `La note ne peut pas dépasser ${MAX_NOTE_LENGTH} caractères.`,
+            400
+        );
+    }
+
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        const manager = await getManager(managerId, client);
+
+        // Verrouiller la demande et vérifier son département.
+        const request = await repository.findRequestByIdAndDepartment(
+            client,
+            id,
+            manager.department_id,
+            { forUpdate: true }
+        );
+
+        if (!request) {
+            throw createError("Demande introuvable.", 404);
+        }
+
+        if (!["EN_ATTENTE", "EN_REVISION"].includes(request.status)) {
+            throw createError(
+                "Impossible d'ajouter un article à cette demande à ce stade.",
+                409
+            );
+        }
+
+        // Vérifier le nombre actuel d'articles.
+        const existingItems = await repository.findRequestItems(
+            client,
+            id
+        );
+
+        if (existingItems.length >= MAX_ITEMS) {
+            throw createError(
+                `Une demande ne peut pas contenir plus de ${MAX_ITEMS} articles.`,
+                409
+            );
+        }
+
+        // Vérifier que la catégorie est disponible
+        // dans le département bénéficiaire.
+        const category =
+            await employeeResourcesRepository.findCategoryForDepartment(
+                resourceCategoryId,
+                beneficiaryDepartmentId,
+                client
+            );
+
+        if (!category) {
+            throw createError(
+                "La catégorie sélectionnée n'est pas disponible dans le département bénéficiaire.",
+                400
+            );
+        }
+
+        // Vérifier chaque bénéficiaire.
+        for (const beneficiaryUserId of beneficiaryUserIds) {
+            const beneficiary =
+                await employeeRequestsRepository.findActiveBeneficiaryForDepartment(
+                    client,
+                    beneficiaryUserId,
+                    beneficiaryDepartmentId
+                );
+
+            if (!beneficiary) {
+                throw createError(
+                    "Un bénéficiaire sélectionné est inactif ou n'appartient pas au département choisi.",
+                    400
+                );
+            }
+        }
+
+        // Déterminer le nom final de l'article.
+        const finalArticleName =
+            articleName || category.name;
+
+        if (!finalArticleName) {
+            throw createError(
+                "Impossible de déterminer le nom de l'article.",
+                400
+            );
+        }
+
+        // Créer l'article.
+        const createdItem =
+            await employeeRequestsRepository.createRequestItem(
+                client,
+                {
+                    requestId: id,
+                    resourceCategoryId,
+                    articleName: finalArticleName,
+                    quantity,
+                    priority,
+                    note: note || null,
+                    beneficiaryDepartmentId,
+                    beneficiaryUserId: beneficiaryUserIds[0],
+                }
+            );
+
+        if (!createdItem) {
+            throw createError(
+                "L'article n'a pas pu être ajouté.",
+                409
+            );
+        }
+
+        // Enregistrer tous les bénéficiaires.
+        await employeeRequestsRepository.createRequestItemBeneficiaries(
+            client,
+            createdItem.id,
+            beneficiaryUserIds
+        );
+
+        // Actualiser la date de modification de la demande.
+        await employeeRequestsRepository.refreshRequestSummary(
+            client,
+            id
+        );
+
+        // Informer l'employé propriétaire.
+        await repository.createNotification(client, {
+            userId: request.user_id,
+            title: "Nouvel article ajouté à votre demande",
+            message:
+                `Un nouvel article a été ajouté à votre demande ${request.request_number} ` +
+                "par le Manager.",
+            type: "DEMANDE",
+        });
+
+        await client.query("COMMIT");
+
+        return {
+            ...createdItem,
+            beneficiary_user_ids: beneficiaryUserIds,
+        };
+
+    } catch (error) {
+        try {
+            await client.query("ROLLBACK");
+        } catch (rollbackError) {
+            console.error(
+                "[Manager Add Request Item] Erreur ROLLBACK :",
+                rollbackError.message
+            );
+        }
+
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+
+/* =========================================================
+   CONSULTATION DES DÉPARTEMENTS, CATÉGORIES ET BÉNÉFICIAIRES
+   ESPACE MANAGER
+========================================================= */
+
+const getManagerDepartments = async (userId) => {
+    await getManager(userId);
+
+    return employeeResourcesRepository.findActiveDepartments();
+};
+
+const getManagerDepartmentCategories = async (
+    userId,
+    rawDepartmentId
+) => {
+    await getManager(userId);
+
+    const departmentId = toPositiveId(
+        rawDepartmentId,
+        "Département"
+    );
+
+    const department =
+        await employeeResourcesRepository.findActiveDepartmentById(
+            departmentId
+        );
+
+    if (!department) {
+        throw createError(
+            "Département introuvable ou inactif.",
+            404
+        );
+    }
+
+    return employeeResourcesRepository.findAvailableCategoriesByDepartment(
+        departmentId
+    );
+};
+
+const getManagerDepartmentBeneficiaries = async (
+    userId,
+    rawDepartmentId
+) => {
+    await getManager(userId);
+
+    const departmentId = toPositiveId(
+        rawDepartmentId,
+        "Département"
+    );
+
+    const department =
+        await employeeResourcesRepository.findActiveDepartmentById(
+            departmentId
+        );
+
+    if (!department) {
+        throw createError(
+            "Département introuvable ou inactif.",
+            404
+        );
+    }
+
+    return employeeRequestsRepository.findActiveBeneficiariesByDepartment(
+        pool,
+        departmentId
+    );
 };
 
 
@@ -1546,5 +1915,9 @@ module.exports = {
     getManagerQuoteById,
     getManagerQuotesByRequestId,
     getManagerPurchaseOrderReceipts,
+    addManagerRequestItem,
+    getManagerDepartments,
+    getManagerDepartmentCategories,
+    getManagerDepartmentBeneficiaries,
 
 };

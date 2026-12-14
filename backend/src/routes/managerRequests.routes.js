@@ -19,6 +19,25 @@ router.use(roleMiddleware("MANAGER"));
 // Tableau de bord
 router.get("/dashboard", controller.getDashboard);
 
+// =====================================================
+// DÉPARTEMENTS, CATÉGORIES ET BÉNÉFICIAIRES
+// =====================================================
+
+router.get(
+    "/departments",
+    controller.getDepartments
+);
+
+router.get(
+    "/departments/:departmentId/categories",
+    controller.getDepartmentCategories
+);
+
+router.get(
+    "/departments/:departmentId/beneficiaries",
+    controller.getDepartmentBeneficiaries
+);
+
 // Suivi des bons de commande et des livraisons
 router.get(
     "/purchase-order-receipts",
@@ -34,7 +53,11 @@ router.patch("/requests/:id/approve", controller.approveRequest);
 router.patch("/requests/:id/revision", controller.requestRevision);
 
 router.delete("/requests/:id", controller.deleteRequest);
-
+// Ajout d'un article à une demande
+router.post(
+    "/requests/:id/items",
+    controller.createRequestItem
+);
 router.put(
     "/requests/:id/items/:itemId",
     controller.updateRequestItem
