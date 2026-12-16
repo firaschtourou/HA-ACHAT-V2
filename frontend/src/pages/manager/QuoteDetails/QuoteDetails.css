@@ -1,4 +1,3 @@
-
 /* =========================================================
    MANAGER - QUOTE DETAILS
 ========================================================= */
@@ -23,8 +22,14 @@
     }
 }
 
+@keyframes mqdSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 /* =========================================================
-   PAGE HEADER
+   HEADER
 ========================================================= */
 
 .mqd-page-header {
@@ -77,6 +82,7 @@
     justify-content: center;
     width: 54px;
     height: 54px;
+    flex-shrink: 0;
     border-radius: 15px;
     background: #fff0e4;
     font-size: 25px;
@@ -94,6 +100,10 @@
     margin: 0;
     color: #8490a3;
     font-size: 13px;
+}
+
+.mqd-title-group p strong {
+    color: #f58220;
 }
 
 .mqd-status-badge {
@@ -281,17 +291,6 @@
 }
 
 /* =========================================================
-   MAIN GRID
-========================================================= */
-
-.mqd-main-grid {
-    display: grid;
-    grid-template-columns: 1.3fr 0.9fr;
-    gap: 20px;
-    margin-bottom: 20px;
-}
-
-/* =========================================================
    CARDS
 ========================================================= */
 
@@ -303,10 +302,6 @@
     border-radius: 14px;
     background: #fff;
     box-shadow: 0 3px 12px rgba(25, 42, 70, 0.035);
-}
-
-.mqd-main-grid .mqd-card {
-    margin-bottom: 0;
 }
 
 .mqd-card-header {
@@ -351,12 +346,12 @@
 }
 
 /* =========================================================
-   INFORMATION GRID
+   REQUEST INFORMATION
 ========================================================= */
 
 .mqd-information-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 21px 25px;
 }
 
@@ -386,83 +381,98 @@
     font-weight: 750;
 }
 
-.mqd-notes {
-    margin-top: 23px;
-    padding: 15px;
-    border: 1px solid #f4e5d8;
-    border-radius: 9px;
-    background: #fffaf6;
-}
-
-.mqd-notes span {
-    color: #b66a29;
-    font-size: 11px;
-    font-weight: 750;
-}
-
-.mqd-notes p {
-    margin: 8px 0 0;
-    color: #596579;
-    font-size: 12px;
-    line-height: 1.7;
-    white-space: pre-wrap;
-}
-
 /* =========================================================
-   SUPPLIER
+   SUPPLIER QUOTE CARDS
 ========================================================= */
+
+.mqd-suppliers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.mqd-supplier-quote-card {
+    min-width: 0;
+    padding: 17px;
+    border: 1px solid #edf0f4;
+    border-radius: 12px;
+    background: #fff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mqd-supplier-quote-card:hover {
+    border-color: #f4c49d;
+    box-shadow: 0 5px 15px rgba(25, 42, 70, 0.05);
+}
 
 .mqd-supplier-profile {
     display: flex;
     align-items: center;
     gap: 13px;
-    margin-bottom: 25px;
-    padding: 15px;
-    border: 1px solid #f0f1f5;
-    border-radius: 11px;
-    background: #fafbfc;
+    margin-bottom: 17px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #f0f1f5;
 }
 
 .mqd-supplier-avatar {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
+    width: 43px;
+    height: 43px;
     flex-shrink: 0;
-    border-radius: 13px;
+    border-radius: 12px;
     color: #fff;
     background: linear-gradient(135deg, #f58220, #ffad61);
-    font-size: 21px;
+    font-size: 19px;
     font-weight: 750;
 }
 
 .mqd-supplier-profile h3 {
     margin: 0 0 5px;
     color: #2b374b;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 750;
 }
 
 .mqd-supplier-profile span {
     color: #9099a8;
-    font-size: 11px;
+    font-size: 10px;
+    overflow-wrap: anywhere;
 }
 
-.mqd-supplier-email {
-    margin-bottom: 19px;
+.mqd-supplier-quote-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.mqd-supplier-quote-info > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.mqd-supplier-quote-info span {
+    color: #929aaa;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.mqd-supplier-quote-info strong {
+    color: #303c50;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.mqd-supplier-quote-info strong.mqd-highlight {
+    color: #ed791b;
+    font-size: 13px;
 }
 
 /* =========================================================
-   REQUEST
-========================================================= */
-
-.mqd-request-card {
-    margin-bottom: 20px;
-}
-
-/* =========================================================
-   TABLES
+   TABLE HEADERS
 ========================================================= */
 
 .mqd-items-header {
@@ -480,6 +490,10 @@
     white-space: nowrap;
 }
 
+/* =========================================================
+   TABLES
+========================================================= */
+
 .mqd-table-wrapper {
     width: 100%;
     overflow-x: auto;
@@ -489,9 +503,13 @@
 
 .mqd-table {
     width: 100%;
-    min-width: 850px;
+    min-width: 950px;
     border-collapse: collapse;
     text-align: left;
+}
+
+.mqd-comparison-table {
+    min-width: 1180px;
 }
 
 .mqd-table thead {
@@ -536,17 +554,60 @@
     background: #fff2e5;
 }
 
+/* =========================================================
+   SUPPLIER IN TABLE
+========================================================= */
+
+.mqd-supplier-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 175px;
+}
+
+.mqd-supplier-cell .mqd-supplier-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    font-size: 14px;
+}
+
+.mqd-supplier-cell > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.mqd-supplier-cell strong {
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.mqd-supplier-cell small {
+    color: #9aa3b1;
+    font-size: 9px;
+}
+
+/* =========================================================
+   ITEM DESIGNATION
+========================================================= */
+
 .mqd-item-name {
     display: flex;
     flex-direction: column;
     gap: 5px;
-    min-width: 150px;
+    min-width: 180px;
 }
 
 .mqd-item-name strong {
     color: #303c50;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 750;
+    line-height: 1.5;
+    text-transform: uppercase;
 }
 
 .mqd-item-name small {
@@ -718,8 +779,49 @@
     font-weight: 750;
 }
 
-.mqd-selection-summary > div:nth-child(2) strong {
+.mqd-selection-summary .mqd-total-by-currency {
+    gap: 7px;
+}
+
+.mqd-selection-summary .mqd-total-by-currency strong {
     color: #e8781b;
+}
+
+/* =========================================================
+   TOTAL QUOTES
+========================================================= */
+
+.mqd-total-quotes-card {
+    background: linear-gradient(135deg, #fff, #fffaf6);
+}
+
+.mqd-total-quotes-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.mqd-total-quotes-values > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 190px;
+    padding: 16px 20px;
+    border: 1px solid #f4e5d8;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.mqd-total-quotes-values span {
+    color: #929aaa;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.mqd-total-quotes-values strong {
+    color: #e8781b;
+    font-size: 18px;
+    font-weight: 750;
 }
 
 /* =========================================================
@@ -931,12 +1033,6 @@
     animation: mqdSpin 0.8s linear infinite;
 }
 
-@keyframes mqdSpin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
 .mqd-loading p {
     color: #8490a3;
     font-size: 12px;
@@ -978,9 +1074,11 @@
 }
 
 .mqd-error-page p {
+    max-width: 500px;
     margin: 0 0 20px;
     color: #8993a4;
     font-size: 12px;
+    line-height: 1.6;
 }
 
 /* =========================================================
@@ -1002,7 +1100,11 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .mqd-main-grid {
+    .mqd-information-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mqd-suppliers-grid {
         grid-template-columns: 1fr;
     }
 }
@@ -1024,16 +1126,16 @@
         padding: 17px;
     }
 
-    .mqd-information-grid {
-        gap: 18px;
-    }
-
     .mqd-selection-summary {
         justify-content: flex-start;
     }
 
     .mqd-items-header {
         align-items: flex-start;
+    }
+
+    .mqd-supplier-quote-info {
+        gap: 12px;
     }
 }
 
@@ -1123,6 +1225,14 @@
         flex-direction: column;
     }
 
+    .mqd-suppliers-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mqd-supplier-quote-info {
+        grid-template-columns: 1fr 1fr;
+    }
+
     .mqd-selection-summary {
         flex-direction: column;
         align-items: stretch;
@@ -1130,6 +1240,14 @@
     }
 
     .mqd-selection-summary .mqd-btn {
+        width: 100%;
+    }
+
+    .mqd-total-quotes-values {
+        flex-direction: column;
+    }
+
+    .mqd-total-quotes-values > div {
         width: 100%;
     }
 

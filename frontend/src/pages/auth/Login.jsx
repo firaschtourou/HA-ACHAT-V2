@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 
 import "./Login.css";
@@ -13,6 +13,9 @@ const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
+    const location = useLocation();
+
+    const resetSuccess = location.state?.passwordResetSuccess;
 
     const handleSubmit = async (event) => {
         event.preventDefault();
@@ -71,6 +74,13 @@ const Login = () => {
 
                     <form onSubmit={handleSubmit}>
 
+                        {resetSuccess && (
+                            <div className="login-success" role="status">
+                                Votre mot de passe a été réinitialisé avec succès.
+                                Vous pouvez maintenant vous connecter.
+                            </div>
+                        )}
+
                         {error && (
                             <div className="login-error" role="alert">
                                 {error}
@@ -122,9 +132,9 @@ const Login = () => {
                         </div>
 
                         <div className="login-options">
-                            <a href="/forgot-password">
+                            <Link to="/forgot-password">
                                 Mot de passe oublié ?
-                            </a>
+                            </Link>
                         </div>
 
                         <button

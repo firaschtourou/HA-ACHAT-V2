@@ -17,7 +17,6 @@ import {
 } from "react-icons/fi";
 
 import employeeRequestService from "../../../services/api/employee/employeeRequestService";
-
 import "./MyTracking.css";
 
 const STATUS_CONFIG = {
@@ -76,9 +75,14 @@ const MyTracking = () => {
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
 
+    // Les demandes sont fermées par défaut.
+    const [expandedRequests, setExpandedRequests] = useState({});
+
+    // Ouverture indépendante des détails de chaque article.
+    const [expandedReceipts, setExpandedReceipts] = useState([]);
+
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("TOUS");
-    const [expandedReceipts, setExpandedReceipts] = useState([]);
 
     const fetchReceipts = useCallback(async (isRefresh = false) => {
         try {
@@ -111,6 +115,7 @@ const MyTracking = () => {
         fetchReceipts();
     }, [fetchReceipts]);
 
+    // Filtrage des articles.
     const filteredReceipts = useMemo(() => {
         const normalizedSearch = search.trim().toLowerCase();
 
@@ -140,6 +145,33 @@ const MyTracking = () => {
         });
     }, [receipts, search, statusFilter]);
 
+    // Regroupement des articles par demande.
+    const groupedReceipts = useMemo(() => {
+        const groups = new Map();
+
+        filteredReceipts.forEach((receipt) => {
+            const requestId = String(
+                receipt.request_id ??
+                receipt.request_number ??
+                receipt.receipt_id
+            );
+
+            if (!groups.has(requestId)) {
+                groups.set(requestId, {
+                    id: requestId,
+                    number: receipt.request_number || `Demande #${requestId}`,
+                    title: receipt.request_title || "Demande sans titre",
+                    articles: []
+                });
+            }
+
+            groups.get(requestId).articles.push(receipt);
+        });
+
+        return Array.from(groups.values());
+    }, [filteredReceipts]);
+
+    // Statistiques générales.
     const statistics = useMemo(() => {
         return {
             total: receipts.length,
@@ -155,6 +187,15 @@ const MyTracking = () => {
         };
     }, [receipts]);
 
+    // Ouvrir / fermer une demande.
+    const toggleRequest = (requestId) => {
+        setExpandedRequests((previous) => ({
+            ...previous,
+            [requestId]: !previous[requestId]
+        }));
+    };
+
+    // Ouvrir / fermer les détails d'un article.
     const toggleReceipt = (receiptId) => {
         setExpandedReceipts((previous) =>
             previous.includes(receiptId)
@@ -163,6 +204,7 @@ const MyTracking = () => {
         );
     };
 
+    // Historique des réceptions.
     const renderHistory = (history) => {
         if (!Array.isArray(history) || history.length === 0) {
             return (
@@ -224,6 +266,7 @@ const MyTracking = () => {
 
     return (
         <div className="employee-tracking-page">
+            {/* EN-TÊTE DE LA PAGE */}
             <div className="tracking-page-header">
                 <div>
                     <div className="tracking-breadcrumb">
@@ -251,6 +294,7 @@ const MyTracking = () => {
                 </button>
             </div>
 
+            {/* STATISTIQUES */}
             <div className="tracking-statistics">
                 <div className="tracking-stat-card">
                     <div className="tracking-stat-icon total">
@@ -293,6 +337,7 @@ const MyTracking = () => {
                 </div>
             </div>
 
+            {/* RECHERCHE ET FILTRES */}
             <div className="tracking-toolbar">
                 <div className="tracking-search">
                     <FiSearch />
@@ -318,6 +363,7 @@ const MyTracking = () => {
                 </select>
             </div>
 
+            {/* ERREUR */}
             {error && (
                 <div className="tracking-error">
                     <FiAlertCircle />
@@ -332,12 +378,14 @@ const MyTracking = () => {
                 </div>
             )}
 
+            {/* CHARGEMENT */}
             {loading ? (
                 <div className="tracking-loading">
                     <div className="tracking-loader" />
                     <p>Chargement de vos bons de commande...</p>
                 </div>
             ) : filteredReceipts.length === 0 ? (
+                /* AUCUN RÉSULTAT */
                 <div className="tracking-empty">
                     <div className="tracking-empty-icon">
                         <FiInbox />
@@ -356,209 +404,317 @@ const MyTracking = () => {
                     </p>
                 </div>
             ) : (
+                /* LISTE DES DEMANDES */
                 <div className="tracking-results">
                     <div className="tracking-results-heading">
-                        <h2>Mes articles commandés</h2>
+                        <h2>Mes demandes et leurs articles</h2>
+
                         <span>
-                            {filteredReceipts.length} résultat(s)
+                            {filteredReceipts.length} article(s) ·{" "}
+                            {groupedReceipts.length} demande(s)
                         </span>
                     </div>
 
                     <div className="tracking-receipts-list">
-                        {filteredReceipts.map((receipt) => {
-                            const status = getStatus(receipt.receipt_status);
-                            const StatusIcon = status.icon;
-                            const isExpanded = expandedReceipts.includes(
-                                receipt.receipt_id
-                            );
-
-                            const ordered = Number(receipt.ordered_quantity) || 0;
-                            const received = Number(receipt.received_quantity) || 0;
-                            const remaining = Number(receipt.remaining_quantity) || 0;
-
-                            const progress = ordered > 0
-                                ? Math.min((received / ordered) * 100, 100)
-                                : 0;
+                        {groupedReceipts.map((group) => {
+                            const isRequestOpen =
+                                Boolean(expandedRequests[group.id]);
 
                             return (
-                                <article
-                                    className="tracking-receipt-card"
-                                    key={receipt.receipt_id}
+                                <section
+                                    className={`tracking-request-group ${
+                                        isRequestOpen ? "is-open" : ""
+                                    }`}
+                                    key={group.id}
                                 >
-                                    <div className="tracking-receipt-main">
-                                        <div className="tracking-product-icon">
-                                            <FiBox />
+                                    {/* EN-TÊTE CLIQUABLE DE LA DEMANDE */}
+                                    <button
+                                        type="button"
+                                        className="tracking-request-header"
+                                        onClick={() =>
+                                            toggleRequest(group.id)
+                                        }
+                                        aria-expanded={isRequestOpen}
+                                    >
+                                        <div className="tracking-request-icon">
+                                            <FiFileText />
                                         </div>
 
-                                        <div className="tracking-product-info">
-                                            <div className="tracking-product-top">
-                                                <h3>
-                                                    {receipt.article_name ||
-                                                        "Article sans désignation"}
-                                                </h3>
+                                        <div className="tracking-request-info">
+                                            <div className="tracking-request-title-line">
+                                                <span className="tracking-request-number">
+                                                    {group.number}
+                                                </span>
 
-                                                <span
-                                                    className={`tracking-status-badge ${status.className}`}
-                                                >
-                                                    <StatusIcon />
-                                                    {status.label}
+                                                <span className="tracking-request-count">
+                                                    {group.articles.length} article(s)
                                                 </span>
                                             </div>
 
-                                            <div className="tracking-product-meta">
-                                                {receipt.supplier_reference && (
-                                                    <span>
-                                                        Réf. : {receipt.supplier_reference}
-                                                    </span>
-                                                )}
-
-                                                <span>
-                                                    <FiFileText />
-                                                    {receipt.request_number || "Demande"}
-                                                </span>
-
-                                                <span>
-                                                    <FiTruck />
-                                                    {receipt.supplier_name || "Fournisseur"}
-                                                </span>
-                                            </div>
+                                            <h3>{group.title}</h3>
                                         </div>
 
-                                        <button
-                                            type="button"
-                                            className="tracking-expand-btn"
-                                            onClick={() =>
-                                                toggleReceipt(receipt.receipt_id)
-                                            }
-                                            aria-label={
-                                                isExpanded
-                                                    ? "Masquer les détails"
-                                                    : "Afficher les détails"
-                                            }
-                                        >
-                                            {isExpanded
-                                                ? <FiChevronUp />
-                                                : <FiChevronDown />}
-                                        </button>
-                                    </div>
+                                        <span className="tracking-request-toggle">
+                                            <span>
+                                                {isRequestOpen ? "Fermer" : "Ouvrir"}
+                                            </span>
 
-                                    <div className="tracking-quantity-section">
-                                        <div className="tracking-quantity-item">
-                                            <span>Commandée</span>
-                                            <strong>{formatNumber(ordered)}</strong>
-                                        </div>
+                                            {isRequestOpen ? (
+                                                <FiChevronUp />
+                                            ) : (
+                                                <FiChevronDown />
+                                            )}
+                                        </span>
+                                    </button>
 
-                                        <div className="tracking-quantity-item received">
-                                            <span>Reçue</span>
-                                            <strong>{formatNumber(received)}</strong>
-                                        </div>
+                                    {/* ARTICLES : AFFICHÉS UNIQUEMENT SI LA DEMANDE EST OUVERTE */}
+                                    {isRequestOpen && (
+                                        <div className="tracking-request-articles">
+                                            {group.articles.map((receipt) => {
+                                                const status = getStatus(
+                                                    receipt.receipt_status
+                                                );
 
-                                        <div className="tracking-quantity-item remaining">
-                                            <span>Restante</span>
-                                            <strong>{formatNumber(remaining)}</strong>
-                                        </div>
-                                    </div>
+                                                const StatusIcon = status.icon;
 
-                                    <div className="tracking-progress-section">
-                                        <div className="tracking-progress-label">
-                                            <span>Progression de réception</span>
-                                            <strong>{Math.round(progress)}%</strong>
-                                        </div>
+                                                const isExpanded =
+                                                    expandedReceipts.includes(
+                                                        receipt.receipt_id
+                                                    );
 
-                                        <div className="tracking-progress-track">
-                                            <div
-                                                className={`tracking-progress-fill ${status.className}`}
-                                                style={{ width: `${progress}%` }}
-                                            />
-                                        </div>
-                                    </div>
+                                                const ordered =
+                                                    Number(receipt.ordered_quantity) || 0;
 
-                                    {isExpanded && (
-                                        <div className="tracking-receipt-details">
-                                            <div className="tracking-detail-grid">
-                                                <div>
-                                                    <span>Demande</span>
-                                                    <strong>
-                                                        {receipt.request_title ||
-                                                            receipt.request_number ||
-                                                            "—"}
-                                                    </strong>
-                                                </div>
+                                                const received =
+                                                    Number(receipt.received_quantity) || 0;
 
-                                                <div>
-                                                    <span>Numéro du devis</span>
-                                                    <strong>
-                                                        {receipt.quote_number || "—"}
-                                                    </strong>
-                                                </div>
+                                                const remaining =
+                                                    Number(receipt.remaining_quantity) || 0;
 
-                                                <div>
-                                                    <span>Bon de commande</span>
-                                                    <strong>
-                                                        {receipt.purchase_order_email ||
-                                                            "Non renseigné"}
-                                                    </strong>
-                                                </div>
+                                                const progress = ordered > 0
+                                                    ? Math.min(
+                                                        (received / ordered) * 100,
+                                                        100
+                                                    )
+                                                    : 0;
 
-                                                <div>
-                                                    <span>Date de dernière réception</span>
-                                                    <strong>
-                                                        {formatDate(
-                                                            receipt.last_received_at
+                                                return (
+                                                    <article
+                                                        className="tracking-receipt-card"
+                                                        key={receipt.receipt_id}
+                                                    >
+                                                        {/* INFORMATIONS PRINCIPALES */}
+                                                        <div className="tracking-receipt-main">
+                                                            <div className="tracking-product-icon">
+                                                                <FiBox />
+                                                            </div>
+
+                                                            <div className="tracking-product-info">
+                                                                <div className="tracking-product-top">
+                                                                    <h3>
+                                                                        {receipt.article_name ||
+                                                                            "Article sans désignation"}
+                                                                    </h3>
+
+                                                                    <span
+                                                                        className={`tracking-status-badge ${status.className}`}
+                                                                    >
+                                                                        <StatusIcon />
+                                                                        {status.label}
+                                                                    </span>
+                                                                </div>
+
+                                                                <div className="tracking-product-meta">
+                                                                    {receipt.supplier_reference && (
+                                                                        <span>
+                                                                            Réf. :{" "}
+                                                                            {receipt.supplier_reference}
+                                                                        </span>
+                                                                    )}
+
+                                                                    <span>
+                                                                        <FiTruck />
+                                                                        {receipt.supplier_name ||
+                                                                            "Fournisseur"}
+                                                                    </span>
+
+                                                                    {receipt.quote_number && (
+                                                                        <span>
+                                                                            <FiFileText />
+                                                                            Devis :{" "}
+                                                                            {receipt.quote_number}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+
+                                                            <button
+                                                                type="button"
+                                                                className="tracking-expand-btn"
+                                                                onClick={() =>
+                                                                    toggleReceipt(
+                                                                        receipt.receipt_id
+                                                                    )
+                                                                }
+                                                                aria-expanded={isExpanded}
+                                                                aria-label={
+                                                                    isExpanded
+                                                                        ? "Masquer les détails"
+                                                                        : "Afficher les détails"
+                                                                }
+                                                            >
+                                                                {isExpanded
+                                                                    ? <FiChevronUp />
+                                                                    : <FiChevronDown />}
+                                                            </button>
+                                                        </div>
+
+                                                        {/* QUANTITÉS */}
+                                                        <div className="tracking-quantity-section">
+                                                            <div className="tracking-quantity-item">
+                                                                <span>Commandée</span>
+                                                                <strong>
+                                                                    {formatNumber(ordered)}
+                                                                </strong>
+                                                            </div>
+
+                                                            <div className="tracking-quantity-item received">
+                                                                <span>Reçue</span>
+                                                                <strong>
+                                                                    {formatNumber(received)}
+                                                                </strong>
+                                                            </div>
+
+                                                            <div className="tracking-quantity-item remaining">
+                                                                <span>Restante</span>
+                                                                <strong>
+                                                                    {formatNumber(remaining)}
+                                                                </strong>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* PROGRESSION */}
+                                                        <div className="tracking-progress-section">
+                                                            <div className="tracking-progress-label">
+                                                                <span>
+                                                                    Progression de réception
+                                                                </span>
+
+                                                                <strong>
+                                                                    {Math.round(progress)}%
+                                                                </strong>
+                                                            </div>
+
+                                                            <div className="tracking-progress-track">
+                                                                <div
+                                                                    className={`tracking-progress-fill ${status.className}`}
+                                                                    style={{
+                                                                        width: `${progress}%`
+                                                                    }}
+                                                                />
+                                                            </div>
+                                                        </div>
+
+                                                        {/* DÉTAILS ET HISTORIQUE */}
+                                                        {isExpanded && (
+                                                            <div className="tracking-receipt-details">
+                                                                <div className="tracking-detail-grid">
+                                                                    <div>
+                                                                        <span>Demande</span>
+                                                                        <strong>
+                                                                            {receipt.request_title ||
+                                                                                receipt.request_number ||
+                                                                                "—"}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Numéro du devis</span>
+                                                                        <strong>
+                                                                            {receipt.quote_number || "—"}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Bon de commande</span>
+                                                                        <strong>
+                                                                            {receipt.purchase_order_email ||
+                                                                                "Non renseigné"}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>
+                                                                            Date de dernière réception
+                                                                        </span>
+                                                                        <strong>
+                                                                            {formatDate(
+                                                                                receipt.last_received_at
+                                                                            )}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Prix unitaire TTC</span>
+                                                                        <strong>
+                                                                            {receipt.unit_price_ttc != null
+                                                                                ? `${formatNumber(
+                                                                                    receipt.unit_price_ttc
+                                                                                )} ${receipt.currency || "TND"}`
+                                                                                : "—"}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Total TTC</span>
+                                                                        <strong>
+                                                                            {receipt.line_total_ttc != null
+                                                                                ? `${formatNumber(
+                                                                                    receipt.line_total_ttc
+                                                                                )} ${receipt.currency || "TND"}`
+                                                                                : "—"}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Création du suivi</span>
+                                                                        <strong>
+                                                                            {formatDate(
+                                                                                receipt.receipt_created_at
+                                                                            )}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Dernière mise à jour</span>
+                                                                        <strong>
+                                                                            {formatDate(
+                                                                                receipt.receipt_updated_at
+                                                                            )}
+                                                                        </strong>
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="tracking-history-section">
+                                                                    <div className="tracking-history-title">
+                                                                        <FiCalendar />
+                                                                        <h4>
+                                                                            Historique des réceptions
+                                                                        </h4>
+                                                                    </div>
+
+                                                                    {renderHistory(
+                                                                        receipt.receipt_history
+                                                                    )}
+                                                                </div>
+                                                            </div>
                                                         )}
-                                                    </strong>
-                                                </div>
-
-                                                <div>
-                                                    <span>Prix unitaire TTC</span>
-                                                    <strong>
-                                                        {receipt.unit_price_ttc != null
-                                                            ? `${formatNumber(receipt.unit_price_ttc)} ${receipt.currency || "TND"}`
-                                                            : "—"}
-                                                    </strong>
-                                                </div>
-
-                                                <div>
-                                                    <span>Total TTC</span>
-                                                    <strong>
-                                                        {receipt.line_total_ttc != null
-                                                            ? `${formatNumber(receipt.line_total_ttc)} ${receipt.currency || "TND"}`
-                                                            : "—"}
-                                                    </strong>
-                                                </div>
-
-                                                <div>
-                                                    <span>Création du suivi</span>
-                                                    <strong>
-                                                        {formatDate(
-                                                            receipt.receipt_created_at
-                                                        )}
-                                                    </strong>
-                                                </div>
-
-                                                <div>
-                                                    <span>Dernière mise à jour</span>
-                                                    <strong>
-                                                        {formatDate(
-                                                            receipt.receipt_updated_at
-                                                        )}
-                                                    </strong>
-                                                </div>
-                                            </div>
-
-                                            <div className="tracking-history-section">
-                                                <div className="tracking-history-title">
-                                                    <FiCalendar />
-                                                    <h4>Historique des réceptions</h4>
-                                                </div>
-
-                                                {renderHistory(
-                                                    receipt.receipt_history
-                                                )}
-                                            </div>
+                                                    </article>
+                                                );
+                                            })}
                                         </div>
                                     )}
-                                </article>
+                                </section>
                             );
                         })}
                     </div>

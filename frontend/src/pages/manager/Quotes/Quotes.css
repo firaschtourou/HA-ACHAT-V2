@@ -1,32 +1,38 @@
 
 /* =========================================================
    HA ACHAT — MANAGER QUOTES
-   Design system: Orange #f58220
+   Clean UI / UX
+   Primary: #F58220
 ========================================================= */
 
 .manager-quotes-page {
     --mq-primary: #f58220;
-    --mq-primary-dark: #df6d0b;
-    --mq-primary-soft: #fff3e8;
-    --mq-text: #202938;
-    --mq-muted: #7b8493;
+    --mq-primary-hover: #e87312;
+    --mq-primary-soft: #fff4eb;
+
+    --mq-text: #263247;
+    --mq-text-secondary: #566276;
+    --mq-muted: #8993a3;
+
     --mq-border: #e9edf2;
+    --mq-border-light: #f0f2f5;
+
     --mq-surface: #ffffff;
     --mq-background: #f7f8fa;
 
     width: 100%;
     min-height: 100%;
-    padding: 30px;
+    padding: 28px 30px 40px;
     color: var(--mq-text);
     background: var(--mq-background);
     font-family: inherit;
-    animation: mqPageEnter 0.35s ease both;
+    animation: mqFadeIn 0.25s ease both;
 }
 
-@keyframes mqPageEnter {
+@keyframes mqFadeIn {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(5px);
     }
 
     to {
@@ -44,31 +50,36 @@
     justify-content: space-between;
     align-items: center;
     gap: 24px;
-    margin-bottom: 28px;
+    margin-bottom: 25px;
+}
+
+.manager-quotes-header > div:first-child {
+    min-width: 0;
 }
 
 .manager-quotes-eyebrow {
     display: inline-block;
-    margin-bottom: 9px;
-    color: var(--mq-primary-dark);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+    color: var(--mq-primary-hover);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.1px;
 }
 
 .manager-quotes-header h1 {
     margin: 0;
-    color: #17202e;
-    font-size: clamp(25px, 3vw, 32px);
-    font-weight: 800;
-    letter-spacing: -0.8px;
+    color: #202b3c;
+    font-size: clamp(23px, 2.5vw, 29px);
+    font-weight: 750;
+    letter-spacing: -0.7px;
+    line-height: 1.25;
 }
 
 .manager-quotes-header p {
-    max-width: 650px;
-    margin: 9px 0 0;
+    max-width: 620px;
+    margin: 8px 0 0;
     color: var(--mq-muted);
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.7;
 }
 
@@ -77,33 +88,36 @@
     align-items: center;
     justify-content: center;
     gap: 9px;
-    min-height: 43px;
-    padding: 0 17px;
-    border: 1px solid #f5c89f;
-    border-radius: 10px;
+    min-height: 39px;
+    padding: 0 14px;
+    flex-shrink: 0;
+    border: 1px solid var(--mq-border);
+    border-radius: 8px;
+    color: var(--mq-text-secondary);
     background: #fff;
-    color: var(--mq-primary-dark);
-    font-size: 13px;
-    font-weight: 700;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
     cursor: pointer;
-    transition: 0.2s ease;
-    white-space: nowrap;
+    transition: border-color 0.18s ease,
+                color 0.18s ease,
+                background 0.18s ease;
 }
 
 .mq-refresh-button:hover:not(:disabled) {
-    border-color: var(--mq-primary);
-    background: var(--mq-primary-soft);
-    transform: translateY(-2px);
+    border-color: #f3c49f;
+    color: var(--mq-primary-hover);
+    background: #fffaf6;
 }
 
 .mq-refresh-button:disabled {
-    opacity: 0.65;
+    opacity: 0.6;
     cursor: not-allowed;
 }
 
 .mq-refresh-icon {
     display: inline-block;
-    font-size: 20px;
+    font-size: 18px;
     line-height: 1;
 }
 
@@ -124,145 +138,89 @@
 .mq-statistics {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 17px;
-    margin-bottom: 20px;
+    gap: 14px;
+    margin-bottom: 22px;
 }
 
 .mq-stat-card {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 13px;
     min-width: 0;
-    padding: 21px 19px;
+    padding: 17px;
     border: 1px solid var(--mq-border);
-    border-radius: 15px;
+    border-radius: 11px;
     background: var(--mq-surface);
-    box-shadow: 0 3px 12px rgba(24, 39, 75, 0.035);
-    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    transition: border-color 0.18s ease,
+                box-shadow 0.18s ease;
 }
 
 .mq-stat-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 9px 24px rgba(24, 39, 75, 0.075);
+    border-color: #e2e6ec;
+    box-shadow: 0 4px 13px rgba(30, 43, 65, 0.045);
 }
 
 .mq-stat-icon {
     display: flex;
-    flex: 0 0 48px;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 13px;
-    font-size: 23px;
-    font-weight: 700;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 10px;
+    font-size: 19px;
 }
 
 .mq-stat-icon.orange {
-    background: #fff0e2;
-    color: #ed7918;
+    color: #e77819;
+    background: #fff1e5;
 }
 
 .mq-stat-icon.blue {
-    background: #eaf2ff;
-    color: #4381d8;
+    color: #3979c4;
+    background: #edf4ff;
 }
 
 .mq-stat-icon.purple {
-    background: #f1edff;
-    color: #8065d9;
+    color: #795bb7;
+    background: #f2effb;
 }
 
 .mq-stat-icon.green {
-    background: #e8f8f0;
-    color: #279b68;
+    color: #238b5c;
+    background: #eaf7f0;
 }
 
 .mq-stat-card > div:last-child {
     display: flex;
     flex-direction: column;
+    gap: 4px;
     min-width: 0;
 }
 
 .mq-stat-card span {
-    margin-bottom: 5px;
+    overflow: hidden;
     color: var(--mq-muted);
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .mq-stat-card strong {
-    color: #1d2735;
-    font-size: 25px;
-    font-weight: 800;
+    color: #263247;
+    font-size: 23px;
+    font-weight: 750;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
 }
 
 .mq-stat-card small {
-    margin-top: 5px;
-    color: #9aa2ae;
-    font-size: 11px;
-}
-
-/* =========================================================
-   OVERVIEW AMOUNT
-========================================================= */
-
-.mq-overview-card {
-    position: relative;
     overflow: hidden;
-    margin-bottom: 25px;
-    padding: 25px 28px;
-    border-radius: 16px;
-    background: linear-gradient(115deg, #f58220 0%, #ee7412 58%, #dc650c 100%);
-    box-shadow: 0 9px 22px rgba(245, 130, 32, 0.17);
-}
-
-.mq-overview-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-}
-
-.mq-overview-label {
-    color: rgba(255, 255, 255, 0.85);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.1px;
-}
-
-.mq-overview-card h2 {
-    margin: 9px 0 5px;
-    color: #fff;
-    font-size: clamp(25px, 4vw, 34px);
-    font-weight: 800;
-    letter-spacing: -0.7px;
-}
-
-.mq-overview-card p {
-    margin: 0;
-    color: rgba(255, 255, 255, 0.83);
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-.mq-overview-decoration {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 76px;
-    height: 76px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 22px;
-    background: rgba(255, 255, 255, 0.13);
-    color: #fff;
-    font-size: 21px;
-    font-weight: 800;
-    transform: rotate(8deg);
+    color: #a0a7b2;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* =========================================================
@@ -272,9 +230,9 @@
 .mq-list-section {
     overflow: hidden;
     border: 1px solid var(--mq-border);
-    border-radius: 16px;
+    border-radius: 12px;
     background: var(--mq-surface);
-    box-shadow: 0 3px 14px rgba(24, 39, 75, 0.035);
+    box-shadow: 0 2px 8px rgba(30, 43, 65, 0.025);
 }
 
 .mq-section-heading {
@@ -282,31 +240,42 @@
     justify-content: space-between;
     align-items: center;
     gap: 15px;
-    padding: 23px 24px 19px;
+    padding: 21px 22px 17px;
+}
+
+.mq-section-heading > div {
+    min-width: 0;
 }
 
 .mq-section-heading h2 {
     margin: 0;
-    color: #202a38;
-    font-size: 19px;
-    font-weight: 800;
+    color: #263247;
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -0.2px;
 }
 
 .mq-section-heading p {
-    margin: 6px 0 0;
+    margin: 5px 0 0;
     color: var(--mq-muted);
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1.5;
 }
 
 .mq-results-count {
-    padding: 7px 11px;
-    border: 1px solid #f6d5b8;
-    border-radius: 8px;
-    background: #fff7f0;
-    color: #d66b12;
-    font-size: 11px;
-    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 27px;
+    padding: 5px 10px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    color: #b96620;
+    background: var(--mq-primary-soft);
+    font-size: 10px;
+    font-weight: 750;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 /* =========================================================
@@ -316,22 +285,23 @@
 .mq-toolbar {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 0 24px 20px;
+    gap: 10px;
+    padding: 0 22px 17px;
 }
 
 .mq-search {
     display: flex;
-    flex: 1;
     align-items: center;
-    gap: 10px;
+    flex: 1;
+    gap: 9px;
     min-width: 180px;
-    height: 43px;
-    padding: 0 13px;
-    border: 1px solid #e4e8ee;
-    border-radius: 9px;
+    height: 39px;
+    padding: 0 12px;
+    border: 1px solid #e5e9ef;
+    border-radius: 8px;
     background: #fff;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color 0.18s ease,
+                box-shadow 0.18s ease;
 }
 
 .mq-search:focus-within {
@@ -340,98 +310,118 @@
 }
 
 .mq-search > span {
-    color: #929baa;
-    font-size: 23px;
+    flex-shrink: 0;
+    color: #939cab;
+    font-size: 20px;
     line-height: 1;
 }
 
 .mq-search input {
     width: 100%;
     min-width: 0;
+    height: 100%;
+    padding: 0;
     border: 0;
-    outline: 0;
-    background: transparent;
+    outline: none;
     color: var(--mq-text);
+    background: transparent;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .mq-search input::placeholder {
-    color: #a3aab5;
+    color: #a0a8b4;
 }
 
 .mq-toolbar select {
-    min-width: 145px;
-    height: 43px;
-    padding: 0 31px 0 12px;
-    border: 1px solid #e4e8ee;
-    border-radius: 9px;
+    width: auto;
+    min-width: 150px;
+    max-width: 190px;
+    height: 39px;
+    padding: 0 30px 0 11px;
+    border: 1px solid #e5e9ef;
+    border-radius: 8px;
     outline: none;
+    color: #596579;
     background-color: #fff;
-    color: #596273;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
-    transition: border-color 0.2s ease;
+    transition: border-color 0.18s ease,
+                box-shadow 0.18s ease;
 }
 
 .mq-toolbar select:focus {
     border-color: var(--mq-primary);
+    box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.08);
 }
 
 /* =========================================================
-   TABLE
+   TABLE WRAPPER
 ========================================================= */
 
 .mq-table-wrapper {
     width: 100%;
     overflow-x: auto;
     scrollbar-width: thin;
-    scrollbar-color: #d9dfe7 transparent;
+    scrollbar-color: #dce1e8 transparent;
+}
+
+.mq-table-wrapper::-webkit-scrollbar {
+    height: 6px;
+}
+
+.mq-table-wrapper::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #dce1e8;
 }
 
 .mq-table {
     width: 100%;
-    min-width: 1100px;
+    min-width: 1000px;
     border-collapse: collapse;
     text-align: left;
 }
+
+/* Table header */
 
 .mq-table thead {
     background: #f8f9fb;
 }
 
 .mq-table th {
-    padding: 14px 15px;
-    border-top: 1px solid #edf0f4;
-    border-bottom: 1px solid #edf0f4;
-    color: #8992a0;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.55px;
+    padding: 12px 13px;
+    border-top: 1px solid var(--mq-border-light);
+    border-bottom: 1px solid var(--mq-border);
+    color: #818c9c;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: 0.45px;
     white-space: nowrap;
 }
 
 .mq-table th:first-child,
 .mq-table td:first-child {
-    padding-left: 24px;
+    padding-left: 22px;
 }
 
 .mq-table th:last-child,
 .mq-table td:last-child {
-    padding-right: 24px;
+    padding-right: 22px;
 }
 
+/* Table body */
+
 .mq-table td {
-    padding: 16px 15px;
+    padding: 14px 13px;
     border-bottom: 1px solid #f0f2f5;
-    color: #394454;
-    font-size: 12px;
+    color: var(--mq-text-secondary);
+    font-size: 11px;
     vertical-align: middle;
 }
 
 .mq-table tbody tr {
-    transition: background-color 0.18s ease;
+    transition: background-color 0.15s ease;
 }
 
 .mq-table tbody tr:hover {
@@ -439,180 +429,213 @@
 }
 
 .mq-table tbody tr:last-child td {
-    border-bottom: 0;
+    border-bottom: none;
 }
 
-/* Quote reference */
+/* =========================================================
+   REQUEST CELL
+========================================================= */
 
-.mq-quote-reference,
 .mq-request-cell {
     display: flex;
     flex-direction: column;
     gap: 5px;
+    min-width: 150px;
 }
 
-.mq-quote-reference strong,
 .mq-request-cell strong {
-    color: #273345;
-    font-size: 12px;
-    font-weight: 800;
+    color: #293649;
+    font-size: 11px;
+    font-weight: 750;
 }
 
-.mq-quote-reference small,
 .mq-request-cell small {
-    max-width: 180px;
+    display: block;
+    max-width: 190px;
     overflow: hidden;
     color: #929baa;
     font-size: 10px;
     text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Supplier */
-
-.mq-supplier-cell {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 160px;
-}
-
-.mq-avatar {
-    display: flex;
-    flex: 0 0 35px;
-    align-items: center;
-    justify-content: center;
-    width: 35px;
-    height: 35px;
-    border-radius: 10px;
-    background: #fff0e3;
-    color: #e97917;
-    font-size: 11px;
-    font-weight: 800;
-}
-
-.mq-supplier-cell > div:last-child {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-}
-
-.mq-supplier-cell strong {
-    max-width: 150px;
-    overflow: hidden;
-    color: #303b4a;
-    font-size: 11px;
-    font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.mq-supplier-cell small {
-    max-width: 150px;
-    overflow: hidden;
-    color: #929baa;
-    font-size: 10px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.mq-requester-name {
-    display: inline-block;
-    max-width: 145px;
-    overflow: hidden;
-    color: #596474;
-    font-size: 11px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.mq-amount {
-    color: #253246;
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
-}
-
-.mq-date {
-    color: #687384;
-    font-size: 11px;
     white-space: nowrap;
 }
 
 /* =========================================================
-   STATUS BADGES
+   REQUESTER
 ========================================================= */
+
+.mq-requester-name {
+    display: inline-block;
+    max-width: 150px;
+    overflow: hidden;
+    color: #566276;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   SUPPLIERS
+========================================================= */
+
+.mq-request-suppliers {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 140px;
+}
+
+.mq-supplier-avatars {
+    display: flex;
+    align-items: center;
+    padding-left: 2px;
+}
+
+.mq-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    flex: 0 0 27px;
+    margin-left: -3px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    color: #b96520;
+    background: #fff0e3;
+    font-size: 8px;
+    font-weight: 800;
+}
+
+.mq-request-suppliers > strong {
+    color: #344054;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.mq-request-suppliers > small {
+    width: 100%;
+    overflow: hidden;
+    padding-left: 2px;
+    color: #929baa;
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   COUNTS & DATES
+========================================================= */
+
+.mq-count-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 4px 8px;
+    border: 1px solid #e9edf2;
+    border-radius: 6px;
+    color: #536176;
+    background: #f8f9fb;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mq-date {
+    color: #687588;
+    font-size: 10px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   STATUS LIST
+========================================================= */
+
+.mq-status-list {
+    display: flex;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 90px;
+}
 
 .mq-status {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 25px;
-    padding: 5px 9px;
-    border-radius: 6px;
-    font-size: 10px;
-    font-weight: 800;
+    min-height: 22px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 9px;
+    font-weight: 750;
     white-space: nowrap;
 }
 
 .mq-status-warning {
+    color: #a66b10;
     background: #fff5df;
-    color: #b77b12;
 }
 
 .mq-status-success {
-    background: #e8f7ef;
-    color: #218653;
+    color: #19804d;
+    background: #eaf7ef;
 }
 
 .mq-status-danger {
-    background: #fff0ef;
-    color: #d34d45;
+    color: #c34444;
+    background: #fff0f0;
 }
 
 .mq-status-info {
-    background: #eaf3ff;
-    color: #3475c5;
+    color: #326eae;
+    background: #edf4ff;
 }
 
 /* =========================================================
-   ACTION BUTTON
+   VIEW BUTTON
 ========================================================= */
 
 .mq-view-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 34px;
-    padding: 0 11px;
-    border: 1px solid #f5d1b2;
-    border-radius: 8px;
-    background: #fff8f2;
-    color: #dc7119;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid #f2d4bd;
+    border-radius: 7px;
+    color: #c96c20;
+    background: #fff9f4;
     font-family: inherit;
     font-size: 10px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    font-weight: 750;
     white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.18s ease,
+                background 0.18s ease,
+                border-color 0.18s ease;
 }
 
 .mq-view-button span {
-    font-size: 15px;
-    transition: transform 0.2s ease;
+    font-size: 14px;
+    transition: transform 0.18s ease;
 }
 
 .mq-view-button:hover {
     border-color: var(--mq-primary);
-    background: var(--mq-primary);
     color: #fff;
-    box-shadow: 0 4px 10px rgba(245, 130, 32, 0.17);
+    background: var(--mq-primary);
 }
 
 .mq-view-button:hover span {
-    transform: translateX(3px);
+    transform: translateX(2px);
+}
+
+.mq-view-button:focus-visible,
+.mq-refresh-button:focus-visible {
+    outline: 3px solid rgba(245, 130, 32, 0.22);
+    outline-offset: 2px;
 }
 
 /* =========================================================
@@ -621,17 +644,17 @@
 
 .mq-loading-state {
     display: flex;
-    min-height: 260px;
+    min-height: 250px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 15px;
+    gap: 13px;
 }
 
 .mq-spinner {
-    width: 37px;
-    height: 37px;
-    border: 3px solid #ffe4cf;
+    width: 34px;
+    height: 34px;
+    border: 3px solid #ffe8d8;
     border-top-color: var(--mq-primary);
     border-radius: 50%;
     animation: mqRotate 0.8s linear infinite;
@@ -639,8 +662,8 @@
 
 .mq-loading-state p {
     margin: 0;
-    color: #8992a0;
-    font-size: 12px;
+    color: var(--mq-muted);
+    font-size: 11px;
     font-weight: 600;
 }
 
@@ -650,11 +673,11 @@
 
 .mq-empty-state {
     display: flex;
-    min-height: 290px;
+    min-height: 270px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 35px 20px;
+    padding: 30px 20px;
     text-align: center;
 }
 
@@ -662,47 +685,48 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 65px;
-    height: 65px;
-    margin-bottom: 17px;
-    border-radius: 18px;
-    background: #fff2e7;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 14px;
+    border-radius: 13px;
     color: var(--mq-primary);
-    font-size: 29px;
+    background: var(--mq-primary-soft);
+    font-size: 24px;
 }
 
 .mq-empty-state h3 {
     margin: 0;
-    color: #293546;
-    font-size: 16px;
-    font-weight: 800;
+    color: #303c50;
+    font-size: 14px;
+    font-weight: 750;
 }
 
 .mq-empty-state p {
-    max-width: 390px;
-    margin: 9px 0 17px;
-    color: #929baa;
-    font-size: 12px;
+    max-width: 370px;
+    margin: 8px 0 16px;
+    color: var(--mq-muted);
+    font-size: 11px;
     line-height: 1.7;
 }
 
 .mq-empty-state button {
-    min-height: 36px;
-    padding: 0 14px;
-    border: 1px solid #f3c9a5;
-    border-radius: 8px;
-    background: #fff8f2;
-    color: #d96d15;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid #f1d1b8;
+    border-radius: 7px;
+    color: #c96b20;
+    background: #fff9f4;
     font-family: inherit;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     cursor: pointer;
-    transition: 0.2s ease;
+    transition: background 0.18s ease,
+                color 0.18s ease;
 }
 
 .mq-empty-state button:hover {
-    background: var(--mq-primary);
     color: #fff;
+    background: var(--mq-primary);
 }
 
 /* =========================================================
@@ -712,25 +736,25 @@
 .mq-error-state {
     display: flex;
     align-items: center;
-    gap: 13px;
-    margin: 0 24px 20px;
-    padding: 15px;
-    border: 1px solid #f3cccc;
-    border-radius: 10px;
-    background: #fff7f6;
+    gap: 12px;
+    margin: 0 22px 17px;
+    padding: 13px 14px;
+    border: 1px solid #f1d1d1;
+    border-radius: 8px;
+    background: #fff8f8;
 }
 
 .mq-error-icon {
     display: flex;
-    flex: 0 0 32px;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
     border-radius: 50%;
-    background: #ffe6e4;
-    color: #cf4942;
-    font-size: 17px;
+    color: #c94747;
+    background: #ffe9e9;
+    font-size: 15px;
     font-weight: 800;
 }
 
@@ -740,35 +764,42 @@
 }
 
 .mq-error-state strong {
-    color: #b93e37;
-    font-size: 12px;
+    color: #b83f3f;
+    font-size: 11px;
+    font-weight: 750;
 }
 
 .mq-error-state p {
     margin: 4px 0 0;
-    color: #946b68;
-    font-size: 11px;
+    color: #926e6e;
+    font-size: 10px;
+    line-height: 1.5;
 }
 
 .mq-error-state button {
-    padding: 8px 12px;
-    border: 1px solid #efc2bf;
-    border-radius: 7px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid #edcaca;
+    border-radius: 6px;
+    color: #b84747;
     background: #fff;
-    color: #bc4841;
     font-family: inherit;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     cursor: pointer;
 }
 
+.mq-error-state button:hover {
+    background: #fff0f0;
+}
+
 /* =========================================================
-   RESPONSIVE — TABLET
+   TABLET
 ========================================================= */
 
 @media (max-width: 1100px) {
     .manager-quotes-page {
-        padding: 24px;
+        padding: 23px;
     }
 
     .mq-statistics {
@@ -785,30 +816,31 @@
 
     .mq-toolbar select {
         flex: 1;
+        max-width: none;
     }
 }
 
 /* =========================================================
-   RESPONSIVE — MOBILE
+   MOBILE
 ========================================================= */
 
 @media (max-width: 650px) {
     .manager-quotes-page {
-        padding: 17px 13px;
+        padding: 17px 13px 25px;
     }
 
     .manager-quotes-header {
         align-items: flex-start;
         flex-direction: column;
-        gap: 16px;
+        gap: 14px;
     }
 
     .manager-quotes-header h1 {
-        font-size: 25px;
+        font-size: 23px;
     }
 
     .manager-quotes-header p {
-        font-size: 12px;
+        font-size: 11px;
     }
 
     .mq-refresh-button {
@@ -816,108 +848,95 @@
     }
 
     .mq-statistics {
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
+        gap: 9px;
     }
 
     .mq-stat-card {
         align-items: flex-start;
         flex-direction: column;
-        gap: 11px;
-        padding: 15px 13px;
-        border-radius: 12px;
+        gap: 9px;
+        padding: 13px 11px;
     }
 
     .mq-stat-icon {
-        width: 39px;
-        height: 39px;
-        flex-basis: 39px;
-        border-radius: 10px;
-        font-size: 19px;
+        width: 35px;
+        height: 35px;
+        flex-basis: 35px;
+        border-radius: 9px;
+        font-size: 16px;
     }
 
     .mq-stat-card strong {
-        font-size: 22px;
+        font-size: 20px;
     }
 
     .mq-stat-card span {
-        font-size: 10px;
+        font-size: 9px;
     }
 
     .mq-stat-card small {
         font-size: 9px;
     }
 
-    .mq-overview-card {
-        padding: 21px 18px;
-        border-radius: 13px;
-    }
-
-    .mq-overview-decoration {
-        width: 55px;
-        height: 55px;
-        border-radius: 15px;
-        font-size: 16px;
-    }
-
-    .mq-overview-card p {
-        max-width: 230px;
-        font-size: 10px;
-    }
-
-    .mq-list-section {
-        border-radius: 12px;
-    }
-
     .mq-section-heading {
         align-items: flex-start;
         flex-direction: column;
-        padding: 18px 15px;
+        gap: 10px;
+        padding: 17px 14px 14px;
     }
 
     .mq-section-heading h2 {
-        font-size: 17px;
+        font-size: 15px;
     }
 
     .mq-toolbar {
         align-items: stretch;
         flex-direction: column;
-        padding: 0 15px 17px;
+        gap: 9px;
+        padding: 0 14px 15px;
     }
 
     .mq-search {
-        flex: none;
         width: 100%;
-        height: 41px;
+        min-height: 39px;
+        flex: none;
     }
 
     .mq-toolbar select {
         width: 100%;
+        max-width: none;
         min-width: 0;
         flex: none;
-        height: 41px;
     }
 
     .mq-error-state {
         align-items: flex-start;
         flex-wrap: wrap;
-        margin: 0 15px 17px;
+        margin: 0 14px 15px;
     }
 
     .mq-error-state > div:nth-child(2) {
-        flex-basis: calc(100% - 50px);
+        flex-basis: calc(100% - 45px);
     }
 
     .mq-error-state button {
-        margin-left: 45px;
+        margin-left: 42px;
+    }
+
+    .mq-table {
+        min-width: 1000px;
     }
 }
+
+/* =========================================================
+   ACCESSIBILITY / REDUCED MOTION
+========================================================= */
 
 @media (prefers-reduced-motion: reduce) {
     .manager-quotes-page,
     .mq-refresh-icon,
     .mq-spinner {
-        animation: none;
+        animation: none !important;
     }
 
     .manager-quotes-page *,
@@ -925,5 +944,215 @@
     .manager-quotes-page *::after {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+/* =========================================================
+   TYPOGRAPHY OVERRIDE — BETTER READABILITY
+========================================================= */
+
+/* Main page */
+
+.manager-quotes-page {
+    font-size: 14px;
+}
+
+/* Header */
+
+.manager-quotes-eyebrow {
+    font-size: 12px;
+}
+
+.manager-quotes-header h1 {
+    font-size: clamp(27px, 2.5vw, 32px);
+}
+
+.manager-quotes-header p {
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* Refresh button */
+
+.mq-refresh-button {
+    font-size: 13px;
+}
+
+/* Statistics */
+
+.mq-stat-card span {
+    font-size: 13px;
+}
+
+.mq-stat-card strong {
+    font-size: 27px;
+}
+
+.mq-stat-card small {
+    font-size: 12px;
+}
+
+/* Section heading */
+
+.mq-section-heading h2 {
+    font-size: 19px;
+}
+
+.mq-section-heading p {
+    font-size: 13px;
+}
+
+.mq-results-count {
+    font-size: 12px;
+}
+
+/* Search and filters */
+
+.mq-search input {
+    font-size: 13px;
+}
+
+.mq-toolbar select {
+    font-size: 13px;
+}
+
+/* Table */
+
+.mq-table th {
+    font-size: 11px;
+    padding-top: 15px;
+    padding-bottom: 15px;
+}
+
+.mq-table td {
+    font-size: 13px;
+    padding-top: 17px;
+    padding-bottom: 17px;
+}
+
+/* Request information */
+
+.mq-request-cell strong {
+    font-size: 13px;
+}
+
+.mq-request-cell small {
+    font-size: 12px;
+}
+
+/* Requester */
+
+.mq-requester-name {
+    font-size: 13px;
+}
+
+/* Suppliers */
+
+.mq-request-suppliers > strong {
+    font-size: 13px;
+}
+
+.mq-request-suppliers > small {
+    font-size: 11px;
+}
+
+.mq-avatar {
+    font-size: 10px;
+}
+
+/* Counts and dates */
+
+.mq-count-badge {
+    font-size: 12px;
+}
+
+.mq-date {
+    font-size: 12px;
+}
+
+/* Status */
+
+.mq-status {
+    font-size: 11px;
+    min-height: 25px;
+    padding: 5px 9px;
+}
+
+/* Action */
+
+.mq-view-button {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 0 12px;
+}
+
+/* Loading */
+
+.mq-loading-state p {
+    font-size: 13px;
+}
+
+/* Empty state */
+
+.mq-empty-state h3 {
+    font-size: 17px;
+}
+
+.mq-empty-state p {
+    font-size: 13px;
+}
+
+.mq-empty-state button {
+    font-size: 12px;
+}
+
+/* Error */
+
+.mq-error-state strong {
+    font-size: 13px;
+}
+
+.mq-error-state p {
+    font-size: 12px;
+}
+
+.mq-error-state button {
+    font-size: 12px;
+}
+
+/* Mobile */
+
+@media (max-width: 650px) {
+    .manager-quotes-header h1 {
+        font-size: 25px;
+    }
+
+    .manager-quotes-header p {
+        font-size: 13px;
+    }
+
+    .mq-stat-card span {
+        font-size: 11px;
+    }
+
+    .mq-stat-card strong {
+        font-size: 23px;
+    }
+
+    .mq-stat-card small {
+        font-size: 11px;
+    }
+
+    .mq-section-heading h2 {
+        font-size: 17px;
+    }
+
+    .mq-section-heading p {
+        font-size: 12px;
+    }
+
+    .mq-toolbar select,
+    .mq-search input {
+        font-size: 13px;
     }
 }

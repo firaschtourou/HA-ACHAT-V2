@@ -948,3 +948,479 @@
         transition: none;
     }
 }
+
+/* =========================================
+   REGROUPEMENT DES ARTICLES PAR DEMANDE
+========================================= */
+
+.tracking-receipts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
+}
+
+.tracking-request-group {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e7ebf0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(31, 45, 61, 0.035);
+}
+
+.tracking-request-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+    padding: 19px 21px;
+    border-bottom: 1px solid #f0f2f5;
+    background: linear-gradient(110deg, #fff8f2 0%, #fff 75%);
+}
+
+.tracking-request-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border: 1px solid #ffe3ce;
+    border-radius: 12px;
+    background: #fff0e4;
+    color: #f58220;
+    font-size: 20px;
+}
+
+.tracking-request-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.tracking-request-title-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 5px;
+}
+
+.tracking-request-number {
+    color: #e87517;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.tracking-request-count {
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: #f1f3f6;
+    color: #758195;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.tracking-request-info h3 {
+    margin: 0;
+    color: #29374a;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   ARTICLES DE LA DEMANDE
+========================================= */
+
+.tracking-request-articles {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+}
+
+.tracking-request-articles .tracking-receipt-card {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.tracking-request-articles .tracking-receipt-card:last-child {
+    border-bottom: none;
+}
+
+.tracking-request-articles .tracking-receipt-card:hover {
+    border-color: #edf0f4;
+    background: #fffdfb;
+    box-shadow: none;
+}
+
+.tracking-request-articles .tracking-receipt-main {
+    padding: 19px 21px 15px;
+}
+
+.tracking-request-articles .tracking-quantity-section {
+    margin-right: 21px;
+    margin-left: 21px;
+}
+
+.tracking-request-articles .tracking-progress-section {
+    padding-right: 21px;
+    padding-left: 21px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+    .tracking-receipts-list {
+        gap: 17px;
+    }
+
+    .tracking-request-header {
+        padding: 16px;
+    }
+
+    .tracking-request-articles .tracking-receipt-main {
+        padding: 16px 14px 13px;
+    }
+
+    .tracking-request-articles .tracking-quantity-section {
+        margin-right: 14px;
+        margin-left: 14px;
+    }
+
+    .tracking-request-articles .tracking-progress-section {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+}
+
+@media (max-width: 520px) {
+    .tracking-request-header {
+        gap: 11px;
+        padding: 14px 12px;
+    }
+
+    .tracking-request-icon {
+        width: 39px;
+        height: 39px;
+        font-size: 17px;
+    }
+
+    .tracking-request-info h3 {
+        font-size: 13px;
+    }
+
+    .tracking-request-number {
+        font-size: 11px;
+    }
+
+    .tracking-request-count {
+        font-size: 10px;
+    }
+
+    .tracking-request-articles .tracking-receipt-main {
+        gap: 9px;
+        padding-right: 11px;
+        padding-left: 11px;
+    }
+}
+
+/* Empêcher les débordements horizontaux */
+.employee-tracking-page,
+.tracking-results,
+.tracking-receipts-list,
+.tracking-request-group,
+.tracking-request-articles,
+.tracking-receipt-card {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tracking-product-info,
+.tracking-product-top,
+.tracking-product-meta {
+    min-width: 0;
+}
+
+.tracking-product-top h3 {
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tracking-request-group,
+    .tracking-request-articles .tracking-receipt-card {
+        transition: none;
+    }
+}
+
+/* =========================================================
+   GROUPES DE DEMANDES - OUVERTURE / FERMETURE
+========================================================= */
+
+.tracking-request-group {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 18px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e8eaf0;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(16, 24, 40, 0.04);
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.tracking-request-group:hover {
+    border-color: #f3c49f;
+}
+
+.tracking-request-group.is-open {
+    border-color: #f2c49f;
+    box-shadow: 0 5px 18px rgba(245, 130, 32, 0.07);
+}
+
+/* En-tête cliquable */
+
+.tracking-request-header {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 22px;
+    border: none;
+    background: #ffffff;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease;
+}
+
+.tracking-request-header:hover {
+    background: #fffaf5;
+}
+
+.tracking-request-header:focus-visible {
+    outline: 3px solid rgba(245, 130, 32, 0.35);
+    outline-offset: -3px;
+}
+
+.tracking-request-group.is-open .tracking-request-header {
+    background: #fffaf5;
+    border-bottom: 1px solid #f2e6dc;
+}
+
+/* Icône de demande */
+
+.tracking-request-icon {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: #fff0e3;
+    color: #f58220;
+    font-size: 22px;
+}
+
+/* Informations de la demande */
+
+.tracking-request-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.tracking-request-title-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.tracking-request-number {
+    color: #273449;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.tracking-request-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: #f1f3f6;
+    color: #596579;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.tracking-request-info h3 {
+    margin: 6px 0 0;
+    color: #667085;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* Bouton Ouvrir / Fermer */
+
+.tracking-request-toggle {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 105px;
+    padding: 10px 14px;
+    border: 1px solid #f7d5ba;
+    border-radius: 9px;
+    background: #fff3e9;
+    color: #e87516;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.tracking-request-toggle svg {
+    font-size: 17px;
+    transition: transform 0.2s ease;
+}
+
+.tracking-request-header:hover .tracking-request-toggle {
+    background: #f58220;
+    border-color: #f58220;
+    color: #ffffff;
+}
+
+.tracking-request-group.is-open .tracking-request-toggle {
+    background: #f58220;
+    border-color: #f58220;
+    color: #ffffff;
+}
+
+/* Conteneur des articles */
+
+.tracking-request-articles {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px 20px;
+    background: #fcfcfd;
+}
+
+/* Les cartes articles ne doivent pas déborder */
+
+.tracking-request-articles .tracking-receipt-card {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* Protection contre les débordements */
+
+.tracking-request-header *,
+.tracking-request-articles * {
+    min-width: 0;
+}
+
+.tracking-request-info h3,
+.tracking-product-info h3,
+.tracking-product-meta span {
+    overflow-wrap: anywhere;
+}
+
+/* Responsive tablette */
+
+@media (max-width: 768px) {
+    .tracking-request-header {
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .tracking-request-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        font-size: 19px;
+    }
+
+    .tracking-request-articles {
+        padding: 14px;
+        gap: 12px;
+    }
+}
+
+/* Responsive mobile */
+
+@media (max-width: 520px) {
+    .tracking-request-header {
+        gap: 10px;
+        padding: 14px 12px;
+    }
+
+    .tracking-request-icon {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        font-size: 17px;
+    }
+
+    .tracking-request-number {
+        font-size: 13px;
+    }
+
+    .tracking-request-count {
+        font-size: 11px;
+        padding: 3px 7px;
+    }
+
+    .tracking-request-info h3 {
+        font-size: 12px;
+    }
+
+    .tracking-request-toggle {
+        min-width: auto;
+        gap: 5px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .tracking-request-toggle svg {
+        font-size: 15px;
+    }
+
+    .tracking-request-articles {
+        padding: 10px;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 360px) {
+    .tracking-request-header {
+        flex-wrap: wrap;
+    }
+
+    .tracking-request-info {
+        flex: 1 1 calc(100% - 55px);
+    }
+
+    .tracking-request-toggle {
+        margin-left: auto;
+    }
+}

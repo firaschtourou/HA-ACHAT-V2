@@ -999,6 +999,252 @@ try {
 
 };
 
+
+/* =========================================================
+   ENVOI DU CODE DE RÉINITIALISATION DU MOT DE PASSE
+========================================================= */
+
+const sendPasswordResetCode = async ({
+    email,
+    firstName,
+    code,
+    expiresMinutes,
+}) => {
+    const recipient = normalizeEmail(email);
+
+    if (!recipient || !validateEmail(recipient)) {
+        throw new Error("L'adresse e-mail du destinataire est invalide.");
+    }
+
+    if (!EMAIL_CONFIG.fromEmail || !validateEmail(EMAIL_CONFIG.fromEmail)) {
+        throw new Error("L'adresse e-mail d'expédition est invalide.");
+    }
+
+    if (typeof code !== "string" || !/^\d{6}$/.test(code)) {
+        throw new Error("Le code de vérification est invalide.");
+    }
+
+    const expiration = Number(expiresMinutes);
+
+    if (!Number.isFinite(expiration) || expiration <= 0) {
+        throw new Error("La durée de validité du code est invalide.");
+    }
+
+    const safeName = escapeHtml(
+        cleanText(firstName || "Utilisateur", 100)
+    );
+
+    const messageId = generateMessageId();
+
+    const subject = "Réinitialisation de votre mot de passe - HA ACHAT";
+
+    const html = `
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réinitialisation du mot de passe</title>
+</head>
+
+<body style="
+    margin: 0;
+    padding: 25px 12px;
+    background: #F4F6F5;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #293638;
+">
+
+    <table
+        role="presentation"
+        width="100%"
+        cellpadding="0"
+        cellspacing="0"
+        border="0"
+        style="max-width: 600px; margin: auto;"
+    >
+        <tr>
+            <td style="
+                background: #FFFFFF;
+                border: 1px solid #E7ECEB;
+                border-radius: 10px;
+                overflow: hidden;
+            ">
+
+                <div style="
+                    padding: 25px 30px;
+                    background: #315C60;
+                    color: #FFFFFF;
+                ">
+                    <div style="font-size: 20px; font-weight: bold;">
+                        HA ACHAT
+                    </div>
+
+                    <div style="
+                        margin-top: 6px;
+                        font-size: 12px;
+                        color: #E5EEEE;
+                    ">
+                        Hamadi Abid Resource Management
+                    </div>
+                </div>
+
+                <div style="padding: 30px;">
+
+                    <p style="font-size: 15px; line-height: 1.7;">
+                        Bonjour ${safeName},
+                    </p>
+
+                    <p style="font-size: 14px; line-height: 1.8;">
+                        Nous avons reçu une demande de réinitialisation
+                        du mot de passe de votre compte.
+                    </p>
+
+                    <p style="
+                        margin-top: 25px;
+                        text-align: center;
+                        font-size: 13px;
+                        color: #718083;
+                    ">
+                        Votre code de vérification :
+                    </p>
+
+                    <div style="
+                        margin: 15px auto 25px;
+                        padding: 20px;
+                        background: #EAF1F0;
+                        border-radius: 8px;
+                        text-align: center;
+                    ">
+                        <span style="
+                            color: #315C60;
+                            font-size: 32px;
+                            font-weight: bold;
+                            letter-spacing: 9px;
+                        ">
+                            ${code}
+                        </span>
+                    </div>
+
+                    <p style="
+                        font-size: 14px;
+                        line-height: 1.8;
+                        text-align: center;
+                    ">
+                        Ce code est valable pendant
+                        <strong>${expiration} minute(s)</strong>.
+                    </p>
+
+                    <div style="
+                        margin-top: 25px;
+                        padding: 15px;
+                        background: #FFF7ED;
+                        border-left: 3px solid #F58220;
+                        color: #72502E;
+                        font-size: 12px;
+                        line-height: 1.7;
+                    ">
+                        <strong>Important :</strong>
+                        Ne communiquez jamais ce code à une autre personne.
+                        Si vous n'êtes pas à l'origine de cette demande,
+                        ignorez simplement cet e-mail.
+                    </div>
+
+                    <p style="
+                        margin-top: 25px;
+                        font-size: 14px;
+                        line-height: 1.7;
+                    ">
+                        Cordialement,<br>
+                        <strong>Équipe HA ACHAT</strong>
+                    </p>
+
+                </div>
+
+                <div style="
+                    padding: 17px;
+                    background: #F8FAF9;
+                    border-top: 1px solid #E7ECEB;
+                    color: #718083;
+                    font-size: 11px;
+                    text-align: center;
+                ">
+                    E-mail automatique - Merci de ne pas répondre.
+                </div>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>
+    `;
+
+    const text = `
+Bonjour ${cleanText(firstName || "Utilisateur", 100)},
+
+Nous avons reçu une demande de réinitialisation du mot de passe de votre compte HA ACHAT.
+
+Votre code de vérification : ${code}
+
+Ce code est valable pendant ${expiration} minute(s).
+
+Ne communiquez jamais ce code à une autre personne.
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.
+
+Cordialement,
+Équipe HA ACHAT
+    `.trim();
+
+    try {
+        const info = await transporter.sendMail({
+            from: EMAIL_CONFIG.from,
+            to: recipient,
+            replyTo: EMAIL_CONFIG.replyTo,
+            subject,
+            messageId,
+            html,
+            text,
+            disableFileAccess: true,
+            disableUrlAccess: true,
+        });
+
+        console.log("\n========== EMAIL RÉINITIALISATION ==========");
+        console.log("Destinataire :", recipient);
+        console.log("Message ID :", info.messageId);
+        console.log("Acceptés :", info.accepted);
+        console.log("Refusés :", info.rejected);
+        console.log("============================================\n");
+
+        if (
+            info.accepted &&
+            !info.accepted.some((value) =>
+                normalizeEmail(
+                    typeof value === "string" ? value : value.address
+                ) === recipient
+            )
+        ) {
+            throw new Error("Le serveur SMTP n'a pas accepté le destinataire.");
+        }
+
+        return {
+            success: true,
+            message: "Code de vérification envoyé avec succès.",
+            messageId: info.messageId,
+        };
+
+    } catch (error) {
+        console.error(
+            "[EMAIL SERVICE] Erreur envoi code de réinitialisation :",
+            error.message
+        );
+
+        throw error;
+    }
+};
+
+
 /* =========================================================
    EXPORTS
 ========================================================= */
@@ -1007,4 +1253,5 @@ module.exports = {
     verifyConnection,
     sendSupplierConsultationEmail,
     sendPurchaseOrderEmail,
+    sendPasswordResetCode,
 };

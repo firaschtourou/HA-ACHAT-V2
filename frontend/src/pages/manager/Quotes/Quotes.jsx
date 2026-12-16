@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import managerRequestsService from "../../../services/api/manager/managerRequestsService";
-
 import "./Quotes.css";
 
 const STATUS_LABELS = {
@@ -47,20 +46,31 @@ const formatDate = (value) => {
     }).format(date);
 };
 
-const formatAmount = (amount, currency = "TND") => {
-    const value = Number(amount);
+const getRequesterName = (request) =>
+    request.requester_name ||
+    [
+        request.requester_first_name,
+        request.requester_last_name,
+    ].filter(Boolean).join(" ") ||
+    "Non renseigné";
 
-    if (!Number.isFinite(value)) return "Non renseigné";
+const getSupplierName = (quote) =>
+    quote.supplier_name ||
+    quote.supplier?.name ||
+    "Fournisseur inconnu";
 
-    return new Intl.NumberFormat("fr-TN", {
-        style: "currency",
-        currency: /^[A-Z]{3}$/.test(currency || "") ? currency : "TND",
-        maximumFractionDigits: 3,
-    }).format(value);
-};
+const getQuoteDate = (quote) =>
+    quote.quote_created_at ||
+    quote.received_at ||
+    quote.created_at ||
+    quote.quote_date ||
+    null;
+
+const getQuoteStatus = (quote) =>
+    normalizeStatus(quote.quote_status || quote.status);
 
 const getInitials = (name) => {
-    if (!name) return "F";
+    if (!name) return "D";
 
     return name
         .trim()
@@ -70,15 +80,94 @@ const getInitials = (name) => {
         .join("");
 };
 
-const getSupplierName = (quote) =>
-    quote.supplier_name || "Fournisseur inconnu";
+const groupQuotesByRequest = (quotes) => {
+    const groups = new Map();
 
-const getRequesterName = (quote) =>
-    quote.requester_name ||
-    [quote.requester_first_name, quote.requester_last_name]
-        .filter(Boolean)
-        .join(" ") ||
-    "Non renseigné";
+    quotes.forEach((quote) => {
+        const requestId = Number(quote.request_id);
+
+        if (!Number.isSafeInteger(requestId) || requestId <= 0) {
+            return;
+        }
+
+        if (!groups.has(requestId)) {
+            groups.set(requestId, {
+                request_id: requestId,
+                request_number: quote.request_number,
+                request_title:
+                    quote.request_title ||
+                    quote.request?.title ||
+                    "Demande sans intitulé",
+                request_status:
+                    quote.request_status ||
+                    quote.request?.status ||
+                    null,
+                requester_name:
+                    quote.requester_name ||
+                    quote.request?.requester_name ||
+                    null,
+                requester_first_name:
+                    quote.requester_first_name ||
+                    quote.request?.requester_first_name ||
+                    null,
+                requester_last_name:
+                    quote.requester_last_name ||
+                    quote.request?.requester_last_name ||
+                    null,
+                department_name:
+                    quote.department_name ||
+                    quote.request?.department_name ||
+                    null,
+                quotes: [],
+            });
+        }
+
+        groups.get(requestId).quotes.push(quote);
+    });
+
+    return Array.from(groups.values()).map((request) => {
+        const suppliers = new Map();
+
+        let attachmentCount = 0;
+        let latestDate = null;
+
+        request.quotes.forEach((quote) => {
+            const supplierId =
+                quote.supplier_id ||
+                quote.supplier?.id ||
+                getSupplierName(quote);
+
+            suppliers.set(String(supplierId), getSupplierName(quote));
+
+            attachmentCount += Array.isArray(quote.attachments)
+                ? quote.attachments.length
+                : 0;
+
+            const date = getQuoteDate(quote);
+
+            if (
+                date &&
+                (!latestDate ||
+                    new Date(date).getTime() >
+                    new Date(latestDate).getTime())
+            ) {
+                latestDate = date;
+            }
+        });
+
+        return {
+            ...request,
+            suppliers: Array.from(suppliers.values()),
+            supplier_count: suppliers.size,
+            quote_count: request.quotes.length,
+            attachment_count: attachmentCount,
+            latest_date: latestDate,
+            statuses: [
+                ...new Set(request.quotes.map(getQuoteStatus)),
+            ],
+        };
+    });
+};
 
 const Quotes = () => {
     const navigate = useNavigate();
@@ -104,7 +193,8 @@ const Quotes = () => {
 
             setError(
                 err.response?.data?.message ||
-                "Impossible de récupérer les devis. Veuillez réessayer."
+                err.message ||
+                "Impossible de récupérer les demandes."
             );
         } finally {
             setLoading(false);
@@ -115,81 +205,91 @@ const Quotes = () => {
         loadQuotes();
     }, [loadQuotes]);
 
-    const filteredQuotes = useMemo(() => {
-        const normalizedSearch = search.trim().toLowerCase();
+    // Une seule ligne par demande.
+    const requests = useMemo(
+        () => groupQuotesByRequest(quotes),
+        [quotes]
+    );
 
-        const result = quotes.filter((quote) => {
-            const status = normalizeStatus(quote.quote_status);
+    const filteredRequests = useMemo(() => {
+        const normalizedSearch = search
+            .trim()
+            .toLocaleLowerCase("fr");
 
+        const result = requests.filter((request) => {
             const matchesStatus =
-                statusFilter === "ALL" || status === statusFilter;
+                statusFilter === "ALL" ||
+                request.statuses.includes(statusFilter);
 
             const searchableText = [
-                quote.quote_number,
-                quote.quote_id,
-                quote.request_number,
-                quote.request_title,
-                quote.supplier_name,
-                quote.supplier_email,
-                getRequesterName(quote),
+                request.request_number,
+                request.request_id,
+                request.request_title,
+                request.requester_name,
+                request.requester_first_name,
+                request.requester_last_name,
+                ...request.suppliers,
+                ...request.quotes.map((quote) => quote.quote_number),
             ]
                 .filter(Boolean)
                 .join(" ")
-                .toLowerCase();
+                .toLocaleLowerCase("fr");
 
             return (
                 matchesStatus &&
-                (!normalizedSearch || searchableText.includes(normalizedSearch))
+                (
+                    !normalizedSearch ||
+                    searchableText.includes(normalizedSearch)
+                )
             );
         });
 
         return result.sort((a, b) => {
-            if (sortOrder === "amount_desc") {
-                return Number(b.total_amount || 0) - Number(a.total_amount || 0);
+            if (sortOrder === "suppliers_desc") {
+                return b.supplier_count - a.supplier_count;
             }
 
-            if (sortOrder === "amount_asc") {
-                return Number(a.total_amount || 0) - Number(b.total_amount || 0);
+            if (sortOrder === "quotes_desc") {
+                return b.quote_count - a.quote_count;
             }
 
             return (
-                new Date(b.quote_created_at || 0).getTime() -
-                new Date(a.quote_created_at || 0).getTime()
+                new Date(b.latest_date || 0).getTime() -
+                new Date(a.latest_date || 0).getTime()
             );
         });
-    }, [quotes, search, statusFilter, sortOrder]);
+    }, [requests, search, statusFilter, sortOrder]);
 
     const statistics = useMemo(() => {
-        const totalAmount = quotes.reduce(
-            (sum, quote) => sum + (Number(quote.total_amount) || 0),
-            0
-        );
+        const suppliers = new Set();
 
-        const suppliers = new Set(
-            quotes.map((quote) => quote.supplier_id).filter(Boolean)
-        );
+        let attachments = 0;
 
-        const requests = new Set(
-            quotes.map((quote) => quote.request_id).filter(Boolean)
-        );
+        quotes.forEach((quote) => {
+            const supplierId =
+                quote.supplier_id ||
+                quote.supplier?.id ||
+                getSupplierName(quote);
 
-        const attachments = quotes.reduce(
-            (sum, quote) =>
-                sum + (Array.isArray(quote.attachments) ? quote.attachments.length : 0),
-            0
-        );
+            suppliers.add(String(supplierId));
+
+            attachments += Array.isArray(quote.attachments)
+                ? quote.attachments.length
+                : 0;
+        });
 
         return {
-            total: quotes.length,
+            requests: requests.length,
+            quotes: quotes.length,
             suppliers: suppliers.size,
-            requests: requests.size,
             attachments,
-            totalAmount,
         };
-    }, [quotes]);
+    }, [quotes, requests]);
 
-    const openQuote = (quote) => {
-        navigate(`/manager/quotes/${quote.quote_id}`);
+    const openRequest = (request) => {
+        // L'identifiant transmis à la page de détail est celui
+        // de la DEMANDE, et non celui d'un devis.
+        navigate(`/manager/quotes/${request.request_id}`);
     };
 
     return (
@@ -200,11 +300,11 @@ const Quotes = () => {
                         ESPACE MANAGER
                     </span>
 
-                    <h1>Gestion des devis</h1>
+                    <h1>Demandes et offres fournisseurs</h1>
 
                     <p>
-                        Consultez les offres des fournisseurs et suivez les devis
-                        associés aux demandes de votre département.
+                        Consultez les demandes et retrouvez toutes les
+                        propositions des fournisseurs dans une seule vue.
                     </p>
                 </div>
 
@@ -223,29 +323,29 @@ const Quotes = () => {
 
             <div className="mq-statistics">
                 <div className="mq-stat-card">
-                    <div className="mq-stat-icon orange">▤</div>
+                    <div className="mq-stat-icon orange">▣</div>
                     <div>
-                        <span>Total des devis</span>
-                        <strong>{statistics.total}</strong>
-                        <small>Devis enregistrés</small>
+                        <span>Demandes concernées</span>
+                        <strong>{statistics.requests}</strong>
+                        <small>Demandes avec offres</small>
                     </div>
                 </div>
 
                 <div className="mq-stat-card">
-                    <div className="mq-stat-icon blue">♙</div>
+                    <div className="mq-stat-icon blue">▤</div>
+                    <div>
+                        <span>Devis reçus</span>
+                        <strong>{statistics.quotes}</strong>
+                        <small>Offres fournisseurs</small>
+                    </div>
+                </div>
+
+                <div className="mq-stat-card">
+                    <div className="mq-stat-icon purple">♙</div>
                     <div>
                         <span>Fournisseurs</span>
                         <strong>{statistics.suppliers}</strong>
                         <small>Fournisseurs concernés</small>
-                    </div>
-                </div>
-
-                <div className="mq-stat-card">
-                    <div className="mq-stat-icon purple">▣</div>
-                    <div>
-                        <span>Demandes concernées</span>
-                        <strong>{statistics.requests}</strong>
-                        <small>Demandes avec devis</small>
                     </div>
                 </div>
 
@@ -259,33 +359,18 @@ const Quotes = () => {
                 </div>
             </div>
 
-            <div className="mq-overview-card">
-                <div className="mq-overview-content">
-                    <div>
-                        <span className="mq-overview-label">
-                            MONTANT CUMULÉ DES DEVIS
-                        </span>
-                        <h2>{formatAmount(statistics.totalAmount)}</h2>
-                        <p>
-                            Somme des montants des devis enregistrés dans votre département.
-                        </p>
-                    </div>
-
-                    <div className="mq-overview-decoration">TND</div>
-                </div>
-            </div>
-
             <section className="mq-list-section">
                 <div className="mq-section-heading">
                     <div>
-                        <h2>Liste des devis</h2>
+                        <h2>Liste des demandes</h2>
                         <p>
-                            Retrouvez et consultez les propositions des fournisseurs.
+                            Chaque demande regroupe les devis de tous
+                            les fournisseurs associés.
                         </p>
                     </div>
 
                     <span className="mq-results-count">
-                        {filteredQuotes.length} résultat(s)
+                        {filteredRequests.length} demande(s)
                     </span>
                 </div>
 
@@ -294,16 +379,20 @@ const Quotes = () => {
                         <span>⌕</span>
                         <input
                             type="search"
-                            placeholder="Rechercher un devis, fournisseur ou demande..."
+                            placeholder="Rechercher une demande, un fournisseur..."
                             value={search}
-                            onChange={(event) => setSearch(event.target.value)}
+                            onChange={(event) =>
+                                setSearch(event.target.value)
+                            }
                         />
                     </div>
 
                     <select
                         value={statusFilter}
-                        onChange={(event) => setStatusFilter(event.target.value)}
-                        aria-label="Filtrer par statut"
+                        onChange={(event) =>
+                            setStatusFilter(event.target.value)
+                        }
+                        aria-label="Filtrer par statut des devis"
                     >
                         <option value="ALL">Tous les statuts</option>
                         <option value="EN_ATTENTE">En attente</option>
@@ -314,12 +403,18 @@ const Quotes = () => {
 
                     <select
                         value={sortOrder}
-                        onChange={(event) => setSortOrder(event.target.value)}
-                        aria-label="Trier les devis"
+                        onChange={(event) =>
+                            setSortOrder(event.target.value)
+                        }
+                        aria-label="Trier les demandes"
                     >
-                        <option value="recent">Plus récents</option>
-                        <option value="amount_desc">Montant décroissant</option>
-                        <option value="amount_asc">Montant croissant</option>
+                        <option value="recent">Plus récentes</option>
+                        <option value="suppliers_desc">
+                            Plus de fournisseurs
+                        </option>
+                        <option value="quotes_desc">
+                            Plus de devis
+                        </option>
                     </select>
                 </div>
 
@@ -339,19 +434,19 @@ const Quotes = () => {
                 {loading ? (
                     <div className="mq-loading-state">
                         <div className="mq-spinner" />
-                        <p>Chargement des devis...</p>
+                        <p>Chargement des demandes...</p>
                     </div>
-                ) : !error && filteredQuotes.length === 0 ? (
+                ) : !error && filteredRequests.length === 0 ? (
                     <div className="mq-empty-state">
-                        <div className="mq-empty-icon">▤</div>
+                        <div className="mq-empty-icon">▣</div>
                         <h3>
-                            {quotes.length === 0
-                                ? "Aucun devis disponible"
+                            {requests.length === 0
+                                ? "Aucune demande avec devis"
                                 : "Aucun résultat trouvé"}
                         </h3>
                         <p>
-                            {quotes.length === 0
-                                ? "Les devis reçus pour les demandes de votre département apparaîtront ici."
+                            {requests.length === 0
+                                ? "Les demandes ayant reçu des offres fournisseurs apparaîtront ici."
                                 : "Essayez de modifier votre recherche ou vos filtres."}
                         </p>
 
@@ -372,97 +467,113 @@ const Quotes = () => {
                         <table className="mq-table">
                             <thead>
                                 <tr>
-                                    <th>DEVIS</th>
-                                    <th>FOURNISSEUR</th>
-                                    <th>DEMANDE ASSOCIÉE</th>
+                                    <th>DEMANDE</th>
                                     <th>DEMANDEUR</th>
-                                    <th>MONTANT</th>
-                                    <th>DATE</th>
-                                    <th>STATUT</th>
+                                    <th>FOURNISSEURS</th>
+                                    <th>NOMBRE DE DEVIS</th>
+                                    <th>DOCUMENTS</th>
+                                    <th>DERNIÈRE OFFRE</th>
+                                    <th>STATUTS</th>
                                     <th>ACTION</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                {filteredQuotes.map((quote) => {
-                                    const status = normalizeStatus(quote.quote_status);
-                                    const attachments = Array.isArray(quote.attachments)
-                                        ? quote.attachments.length
-                                        : 0;
-
-                                    return (
-                                        <tr key={quote.quote_id}>
-                                            <td>
-                                                <div className="mq-quote-reference">
-                                                    <strong>
-                                                        {quote.quote_number ||
-                                                            `DEV-${quote.quote_id}`}
-                                                    </strong>
-                                                    <small>
-                                                        {attachments} document(s)
-                                                    </small>
-                                                </div>
-                                            </td>
-
-                                            <td>
-                                                <div className="mq-supplier-cell">
-                                                    <div className="mq-avatar">
-                                                        {getInitials(getSupplierName(quote))}
-                                                    </div>
-                                                    <div>
-                                                        <strong>{getSupplierName(quote)}</strong>
-                                                        <small>{quote.supplier_email || "—"}</small>
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            <td>
-                                                <div className="mq-request-cell">
-                                                    <strong>
-                                                        {quote.request_number || `#${quote.request_id}`}
-                                                    </strong>
-                                                    <small>{quote.request_title || "Sans titre"}</small>
-                                                </div>
-                                            </td>
-
-                                            <td>
-                                                <span className="mq-requester-name">
-                                                    {getRequesterName(quote)}
-                                                </span>
-                                            </td>
-
-                                            <td>
-                                                <strong className="mq-amount">
-                                                    {formatAmount(quote.total_amount, quote.currency)}
+                                {filteredRequests.map((request) => (
+                                    <tr key={request.request_id}>
+                                        <td>
+                                            <div className="mq-request-cell">
+                                                <strong>
+                                                    {request.request_number ||
+                                                        `DEM-${request.request_id}`}
                                                 </strong>
-                                            </td>
+                                                <small>
+                                                    {request.request_title}
+                                                </small>
+                                            </div>
+                                        </td>
 
-                                            <td>
-                                                <span className="mq-date">
-                                                    {formatDate(quote.quote_created_at)}
-                                                </span>
-                                            </td>
+                                        <td>
+                                            <span className="mq-requester-name">
+                                                {getRequesterName(request)}
+                                            </span>
+                                        </td>
 
-                                            <td>
-                                                <span className={`mq-status mq-status-${getStatusClass(status)}`}>
-                                                    {STATUS_LABELS[status] || status.replaceAll("_", " ")}
-                                                </span>
-                                            </td>
+                                        <td>
+                                            <div className="mq-request-suppliers">
+                                                <div className="mq-supplier-avatars">
+                                                    {request.suppliers
+                                                        .slice(0, 3)
+                                                        .map((supplier, index) => (
+                                                            <span
+                                                                className="mq-avatar"
+                                                                key={`${supplier}-${index}`}
+                                                                title={supplier}
+                                                            >
+                                                                {getInitials(supplier)}
+                                                            </span>
+                                                        ))}
+                                                </div>
 
-                                            <td>
-                                                <button
-                                                    type="button"
-                                                    className="mq-view-button"
-                                                    onClick={() => openQuote(quote)}
-                                                    title="Consulter le devis"
-                                                >
-                                                    Consulter
-                                                    <span>→</span>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                                <strong>
+                                                    {request.supplier_count}
+                                                </strong>
+                                                <small>
+                                                    {request.suppliers
+                                                        .slice(0, 2)
+                                                        .join(", ")}
+                                                    {request.supplier_count > 2
+                                                        ? ` +${request.supplier_count - 2}`
+                                                        : ""}
+                                                </small>
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <span className="mq-count-badge">
+                                                {request.quote_count} devis
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <span className="mq-date">
+                                                {request.attachment_count} fichier(s)
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <span className="mq-date">
+                                                {formatDate(request.latest_date)}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <div className="mq-status-list">
+                                                {request.statuses.map((status) => (
+                                                    <span
+                                                        key={status}
+                                                        className={`mq-status mq-status-${getStatusClass(status)}`}
+                                                    >
+                                                        {STATUS_LABELS[status] ||
+                                                            status.replaceAll("_", " ")}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <button
+                                                type="button"
+                                                className="mq-view-button"
+                                                onClick={() => openRequest(request)}
+                                                title="Consulter tous les articles de la demande"
+                                            >
+                                                Voir la demande
+                                                <span>→</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
                             </tbody>
                         </table>
                     </div>

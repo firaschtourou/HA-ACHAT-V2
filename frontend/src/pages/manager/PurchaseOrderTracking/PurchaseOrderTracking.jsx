@@ -173,18 +173,24 @@ const getReceiptStatus = (receipt) => {
 /* =========================================================
    PAGE : PURCHASE ORDER TRACKING
 ========================================================= */
-
 const PurchaseOrderTracking = () => {
     const [receipts, setReceipts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
+
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
-    const [expandedRows, setExpandedRows] = useState([]);
+
+    // Les demandes ouvertes
+    const [expandedRequests, setExpandedRequests] = useState(() => new Set());
+
+    // Article dont on consulte l'historique
     const [selectedReceipt, setSelectedReceipt] = useState(null);
 
-    /* Chargement des réceptions */
+    /* =====================================================
+       CHARGEMENT
+    ===================================================== */
 
     const loadReceipts = useCallback(async (isRefresh = false) => {
         try {
@@ -199,12 +205,11 @@ const PurchaseOrderTracking = () => {
             const result =
                 await managerRequestsService.getPurchaseOrderReceipts();
 
-            setReceipts(Array.isArray(result.items) ? result.items : []);
-        } catch (err) {
-            console.error(
-                "Erreur chargement suivi des bons de commande :",
-                err
+            setReceipts(
+                Array.isArray(result.items) ? result.items : []
             );
+        } catch (err) {
+            console.error("Erreur chargement des réceptions :", err);
 
             setError(
                 err.response?.data?.message ||
@@ -220,40 +225,50 @@ const PurchaseOrderTracking = () => {
         loadReceipts();
     }, [loadReceipts]);
 
-    /* Statistiques globales */
+    /* =====================================================
+       STATISTIQUES GLOBALES
+    ===================================================== */
 
     const statistics = useMemo(() => {
-        const total = receipts.length;
-
         const ordered = receipts.reduce(
-            (sum, item) => sum + (Number(item.ordered_quantity) || 0),
+            (sum, item) =>
+                sum + (Number(item.ordered_quantity) || 0),
             0
         );
 
         const received = receipts.reduce(
-            (sum, item) => sum + (Number(item.received_quantity) || 0),
+            (sum, item) =>
+                sum + (Number(item.received_quantity) || 0),
             0
         );
 
         const remaining = receipts.reduce(
-            (sum, item) => sum + (Number(item.remaining_quantity) || 0),
+            (sum, item) =>
+                sum + (Number(item.remaining_quantity) || 0),
             0
         );
 
         const complete = receipts.filter(
-            (item) => getReceiptStatus(item).className === "complete"
+            item => getReceiptStatus(item).className === "complete"
         ).length;
 
         const partial = receipts.filter(
-            (item) => getReceiptStatus(item).className === "partial"
+            item => getReceiptStatus(item).className === "partial"
         ).length;
 
         const pending = receipts.filter(
-            (item) => getReceiptStatus(item).className === "pending"
+            item => getReceiptStatus(item).className === "pending"
         ).length;
 
+        const requestIds = new Set(
+            receipts.map(item =>
+                String(item.request_id ?? `sans-demande-${item.receipt_id}`)
+            )
+        );
+
         return {
-            total,
+            totalRequests: requestIds.size,
+            totalArticles: receipts.length,
             ordered,
             received,
             remaining,
@@ -266,16 +281,19 @@ const PurchaseOrderTracking = () => {
         };
     }, [receipts]);
 
-    /* Recherche et filtres */
+    /* =====================================================
+       RECHERCHE ET FILTRES
+    ===================================================== */
 
     const filteredReceipts = useMemo(() => {
         const normalizedSearch = search.trim().toLowerCase();
 
-        return receipts.filter((item) => {
+        return receipts.filter(item => {
             const status = getReceiptStatus(item).className;
 
             const matchesStatus =
-                statusFilter === "ALL" || status === statusFilter;
+                statusFilter === "ALL" ||
+                status === statusFilter;
 
             const searchableText = [
                 item.request_number,
@@ -300,36 +318,193 @@ const PurchaseOrderTracking = () => {
         });
     }, [receipts, search, statusFilter]);
 
-    /* Gestion des lignes */
+    /* =====================================================
+       GROUPEMENT PAR DEMANDE
+    ===================================================== */
 
-    const toggleRow = (receiptId) => {
-        setExpandedRows((previous) =>
-            previous.includes(receiptId)
-                ? previous.filter((id) => id !== receiptId)
-                : [...previous, receiptId]
-        );
-    };
+    const groupedRequests = useMemo(() => {
+        const groups = new Map();
+
+        filteredReceipts.forEach(item => {
+            const requestId = String(
+                item.request_id ?? `sans-demande-${item.receipt_id}`
+            );
+
+            if (!groups.has(requestId)) {
+                groups.set(requestId, {
+                    id: requestId,
+                    number: item.request_number ||
+                        `Demande #${item.request_id || "—"}`,
+                    title: item.request_title || "Sans titre",
+                    employee: [
+                        item.employee_first_name,
+                        item.employee_last_name
+                    ].filter(Boolean).join(" ") || "Demandeur non renseigné",
+                    articles: []
+                });
+            }
+
+            groups.get(requestId).articles.push(item);
+        });
+
+        return Array.from(groups.values()).map(group => {
+            const ordered = group.articles.reduce(
+                (sum, item) =>
+                    sum + (Number(item.ordered_quantity) || 0),
+                0
+            );
+
+            const received = group.articles.reduce(
+                (sum, item) =>
+                    sum + (Number(item.received_quantity) || 0),
+                0
+            );
+
+            const remaining = group.articles.reduce(
+                (sum, item) =>
+                    sum + (Number(item.remaining_quantity) || 0),
+                0
+            );
+
+            const completeCount = group.articles.filter(
+                item => getReceiptStatus(item).className === "complete"
+            ).length;
+
+            const partialCount = group.articles.filter(
+                item => getReceiptStatus(item).className === "partial"
+            ).length;
+
+            const pendingCount = group.articles.filter(
+                item => getReceiptStatus(item).className === "pending"
+            ).length;
+
+            const progress = ordered > 0
+                ? Math.min((received / ordered) * 100, 100)
+                : 0;
+
+            let status = "pending";
+
+            if (completeCount === group.articles.length) {
+                status = "complete";
+            } else if (received > 0) {
+                status = "partial";
+            }
+
+            return {
+                ...group,
+                ordered,
+                received,
+                remaining,
+                completeCount,
+                partialCount,
+                pendingCount,
+                progress,
+                status
+            };
+        });
+    }, [filteredReceipts]);
+
+    /* =====================================================
+       OUVERTURE / FERMETURE DES DEMANDES
+    ===================================================== */
+
+    const toggleRequest = useCallback((requestId) => {
+        setExpandedRequests(previous => {
+            const next = new Set(previous);
+
+            if (next.has(requestId)) {
+                next.delete(requestId);
+            } else {
+                next.add(requestId);
+            }
+
+            return next;
+        });
+    }, []);
 
     const closeHistory = () => setSelectedReceipt(null);
 
-    /* Rendu */
+    /* =====================================================
+       ÉTAPE DE RÉCEPTION D'UN ARTICLE
+    ===================================================== */
+
+    const renderArticleSteps = (item) => {
+        const status = getReceiptStatus(item);
+
+        const received = Number(item.received_quantity) || 0;
+        const ordered = Number(item.ordered_quantity) || 0;
+
+        const progress = ordered > 0
+            ? Math.min((received / ordered) * 100, 100)
+            : 0;
+
+        const isPartial = status.className === "partial";
+        const isComplete = status.className === "complete";
+
+        return (
+            <div className="po-article-timeline">
+                <div className={`po-timeline-step ${received > 0 ? "done" : "current"}`}>
+                    <span className="po-timeline-dot">
+                        {received > 0 ? <Icon name="check" size={12} /> : "1"}
+                    </span>
+                    <span>En attente</span>
+                </div>
+
+                <div className={`po-timeline-line ${isPartial || isComplete ? "done" : ""}`} />
+
+                <div className={`po-timeline-step ${isPartial ? "current" : isComplete ? "done" : ""}`}>
+                    <span className="po-timeline-dot">
+                        {isComplete ? <Icon name="check" size={12} /> : "2"}
+                    </span>
+                    <span>Réception partielle</span>
+                </div>
+
+                <div className={`po-timeline-line ${isComplete ? "done" : ""}`} />
+
+                <div className={`po-timeline-step ${isComplete ? "done current" : ""}`}>
+                    <span className="po-timeline-dot">
+                        {isComplete ? <Icon name="check" size={12} /> : "3"}
+                    </span>
+                    <span>Réception complète</span>
+                </div>
+
+                <div className="po-article-progress">
+                    <div className="po-article-progress-label">
+                        <span>Avancement de l'article</span>
+                        <strong>{progress.toFixed(1)} %</strong>
+                    </div>
+
+                    <div className="po-article-progress-track">
+                        <div
+                            className="po-article-progress-value"
+                            style={{ width: `${progress}%` }}
+                        />
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    /* =====================================================
+       RENDU
+    ===================================================== */
 
     return (
         <div className="manager-po-tracking">
 
-            {/* En-tête */}
+            {/* HEADER */}
 
-            <div className="po-tracking-header">
+            <header className="po-tracking-header">
                 <div>
                     <span className="po-tracking-eyebrow">
                         ESPACE MANAGER
                     </span>
 
-                    <h1>Suivi des bons de commande</h1>
+                    <h1>Suivi des réceptions</h1>
 
                     <p>
-                        Consultez l'état des commandes fournisseurs et
-                        l'avancement des réceptions de votre département.
+                        Suivez l'avancement des commandes et les étapes
+                        de réception des articles de votre département.
                     </p>
                 </div>
 
@@ -346,9 +521,9 @@ const PurchaseOrderTracking = () => {
                     />
                     Actualiser
                 </button>
-            </div>
+            </header>
 
-            {/* Erreur */}
+            {/* ERREUR */}
 
             {error && (
                 <div className="po-error-banner">
@@ -364,29 +539,28 @@ const PurchaseOrderTracking = () => {
                 </div>
             )}
 
-            {/* Statistiques */}
+            {/* STATISTIQUES */}
 
             <section className="po-statistics-grid">
-
                 <article className="po-stat-card">
                     <div className="po-stat-icon orange">
-                        <Icon name="package" size={21} />
+                        <Icon name="file" size={21} />
                     </div>
                     <div>
-                        <span>Articles suivis</span>
-                        <strong>{formatNumber(statistics.total)}</strong>
-                        <small>Lignes de réception</small>
+                        <span>Demandes suivies</span>
+                        <strong>{formatNumber(statistics.totalRequests)}</strong>
+                        <small>Demandes avec réception</small>
                     </div>
                 </article>
 
                 <article className="po-stat-card">
                     <div className="po-stat-icon blue">
-                        <Icon name="truck" size={21} />
+                        <Icon name="package" size={21} />
                     </div>
                     <div>
-                        <span>Quantité commandée</span>
-                        <strong>{formatNumber(statistics.ordered)}</strong>
-                        <small>Unités au total</small>
+                        <span>Articles suivis</span>
+                        <strong>{formatNumber(statistics.totalArticles)}</strong>
+                        <small>Lignes de réception</small>
                     </div>
                 </article>
 
@@ -397,9 +571,7 @@ const PurchaseOrderTracking = () => {
                     <div>
                         <span>Quantité reçue</span>
                         <strong>{formatNumber(statistics.received)}</strong>
-                        <small>
-                            {statistics.progress.toFixed(1)} % réceptionné
-                        </small>
+                        <small>{statistics.progress.toFixed(1)} % réceptionné</small>
                     </div>
                 </article>
 
@@ -413,16 +585,15 @@ const PurchaseOrderTracking = () => {
                         <small>Unités à réceptionner</small>
                     </div>
                 </article>
-
             </section>
 
-            {/* Progression globale */}
+            {/* PROGRESSION GLOBALE */}
 
             <section className="po-progress-section">
                 <div className="po-section-heading">
                     <div>
                         <h2>Progression globale</h2>
-                        <p>État d'avancement des quantités commandées</p>
+                        <p>Avancement de toutes les quantités commandées</p>
                     </div>
 
                     <strong>{statistics.progress.toFixed(1)} %</strong>
@@ -447,38 +618,36 @@ const PurchaseOrderTracking = () => {
                 </div>
             </section>
 
-            {/* Tableau des commandes */}
+            {/* LISTE DES DEMANDES */}
 
-            <section className="po-table-section">
-
+            <section className="po-table-section po-requests-section">
                 <div className="po-section-heading po-table-heading">
                     <div>
-                        <h2>Commandes et réceptions</h2>
+                        <h2>Demandes et étapes de réception</h2>
                         <p>
-                            {filteredReceipts.length} résultat(s) affiché(s)
-                            sur {receipts.length}
+                            {groupedRequests.length} demande(s) affichée(s)
+                            sur {statistics.totalRequests}
                         </p>
                     </div>
 
                     <div className="po-status-summary">
-                        <span>{statistics.complete} complètes</span>
-                        <span>{statistics.partial} partielles</span>
+                        <span>{statistics.complete} articles complets</span>
+                        <span>{statistics.partial} partiels</span>
                         <span>{statistics.pending} en attente</span>
                     </div>
                 </div>
 
-                {/* Barre de recherche et filtres */}
+                {/* RECHERCHE ET FILTRE */}
 
                 <div className="po-toolbar">
-
                     <div className="po-search-box">
                         <Icon name="search" size={18} />
 
                         <input
                             type="search"
                             value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Rechercher une commande, un fournisseur, un article..."
+                            onChange={event => setSearch(event.target.value)}
+                            placeholder="Rechercher une demande, un article, un fournisseur..."
                         />
 
                         {search && (
@@ -497,9 +666,7 @@ const PurchaseOrderTracking = () => {
 
                         <select
                             value={statusFilter}
-                            onChange={(event) =>
-                                setStatusFilter(event.target.value)
-                            }
+                            onChange={event => setStatusFilter(event.target.value)}
                         >
                             <option value="ALL">Tous les statuts</option>
                             <option value="complete">Réception complète</option>
@@ -509,18 +676,17 @@ const PurchaseOrderTracking = () => {
 
                         <Icon name="chevronDown" size={15} />
                     </div>
-
                 </div>
 
-                {/* États de chargement et résultats */}
+                {/* CONTENU */}
 
                 {loading ? (
                     <div className="po-state-container">
                         <div className="po-loader" />
-                        <strong>Chargement du suivi...</strong>
-                        <p>Récupération des commandes et réceptions.</p>
+                        <strong>Chargement des demandes...</strong>
+                        <p>Récupération des étapes de réception.</p>
                     </div>
-                ) : filteredReceipts.length === 0 ? (
+                ) : groupedRequests.length === 0 ? (
                     <div className="po-state-container">
                         <div className="po-empty-icon">
                             <Icon name="package" size={27} />
@@ -529,264 +695,239 @@ const PurchaseOrderTracking = () => {
                         <strong>
                             {receipts.length === 0
                                 ? "Aucune réception disponible"
-                                : "Aucun résultat trouvé"}
+                                : "Aucune demande trouvée"}
                         </strong>
 
                         <p>
                             {receipts.length === 0
-                                ? "Les réceptions de votre département apparaîtront ici."
+                                ? "Les demandes avec des articles à réceptionner apparaîtront ici."
                                 : "Modifiez votre recherche ou vos filtres."}
                         </p>
                     </div>
                 ) : (
+                    <div className="po-requests-list">
+                        {groupedRequests.map(group => {
+                            const isExpanded = expandedRequests.has(group.id);
 
-                    <div className="po-table-wrapper">
-                        <table className="po-table">
+                            return (
+                                <article
+                                    className={`po-request-card ${isExpanded ? "is-expanded" : ""}`}
+                                    key={group.id}
+                                >
+                                    {/* EN-TÊTE DE LA DEMANDE */}
 
-                            <thead>
-                                <tr>
-                                    <th>Commande / Demande</th>
-                                    <th>Fournisseur</th>
-                                    <th>Article</th>
-                                    <th>Commandé</th>
-                                    <th>Reçu</th>
-                                    <th>Restant</th>
-                                    <th>Statut</th>
-                                    <th>Dernière réception</th>
-                                    <th />
-                                </tr>
-                            </thead>
+                                    <button
+                                        type="button"
+                                        className="po-request-header"
+                                        onClick={() => toggleRequest(group.id)}
+                                        aria-expanded={isExpanded}
+                                    >
+                                        <div className="po-request-icon">
+                                            <Icon name="file" size={22} />
+                                        </div>
 
-                            <tbody>
-                                {filteredReceipts.map((item, index) => {
-                                    const receiptId = item.receipt_id;
-                                    const status = getReceiptStatus(item);
+                                        <div className="po-request-main">
+                                            <div className="po-request-title-line">
+                                                <strong>{group.number}</strong>
 
-                                    const isExpanded =
-                                        expandedRows.includes(receiptId);
+                                                <span className={`po-status-badge ${group.status}`}>
+                                                    {group.status === "complete"
+                                                        ? "Réception complète"
+                                                        : group.status === "partial"
+                                                            ? "Réception partielle"
+                                                            : "En attente"}
+                                                </span>
+                                            </div>
 
-                                    const progress =
-                                        Number(item.ordered_quantity) > 0
-                                            ? Math.min(
-                                                (Number(item.received_quantity) /
-                                                    Number(item.ordered_quantity)) *
-                                                    100,
-                                                100
-                                            )
-                                            : 0;
+                                            <span className="po-request-title">
+                                                {group.title}
+                                            </span>
 
-                                    return (
-                                        <React.Fragment
-                                            key={receiptId || `${item.request_id}-${index}`}
-                                        >
-                                            <tr>
-                                                <td>
-                                                    <div className="po-primary-cell">
-                                                        <strong>
-                                                            {item.request_number ||
-                                                                `Demande #${item.request_id}`}
-                                                        </strong>
+                                            <div className="po-request-meta">
+                                                <span>
+                                                    <Icon name="user" size={14} />
+                                                    {group.employee}
+                                                </span>
 
-                                                        <span>
-                                                            {item.request_title ||
-                                                                "Sans titre"}
-                                                        </span>
+                                                <span>
+                                                    <Icon name="package" size={14} />
+                                                    {group.articles.length} article(s)
+                                                </span>
 
-                                                        <small>
-                                                            <Icon name="file" size={12} />
-                                                            {item.quote_number ||
-                                                                `Devis #${item.quote_id || "—"}`}
-                                                        </small>
-                                                    </div>
-                                                </td>
+                                                <span>
+                                                    <Icon name="check" size={14} />
+                                                    {group.completeCount} complet(s)
+                                                </span>
+                                            </div>
+                                        </div>
 
-                                                <td>
-                                                    <div className="po-supplier-cell">
-                                                        <Icon name="building" size={16} />
-                                                        <span>
-                                                            {item.supplier_name ||
-                                                                "Fournisseur non renseigné"}
-                                                        </span>
-                                                    </div>
-                                                </td>
+                                        <div className="po-request-progress">
+                                            <div className="po-request-progress-label">
+                                                <span>Progression</span>
+                                                <strong>{group.progress.toFixed(1)} %</strong>
+                                            </div>
 
-                                                <td>
-                                                    <div className="po-item-cell">
-                                                        <strong>
-                                                            {item.article_name ||
-                                                                "Article non renseigné"}
-                                                        </strong>
+                                            <div className="po-request-progress-track">
+                                                <span
+                                                    style={{ width: `${group.progress}%` }}
+                                                />
+                                            </div>
 
-                                                        {item.supplier_reference && (
-                                                            <small>
-                                                                Réf. : {item.supplier_reference}
-                                                            </small>
-                                                        )}
-                                                    </div>
-                                                </td>
+                                            <small>
+                                                {formatNumber(group.received)} / {formatNumber(group.ordered)} unités reçues
+                                            </small>
+                                        </div>
 
-                                                <td className="po-number-cell">
-                                                    {formatNumber(item.ordered_quantity)}
-                                                </td>
+                                        <div className="po-request-chevron">
+                                            <Icon
+                                                name={isExpanded ? "chevronUp" : "chevronDown"}
+                                                size={20}
+                                            />
+                                        </div>
+                                    </button>
 
-                                                <td>
-                                                    <div className="po-received-cell">
-                                                        <strong>
-                                                            {formatNumber(item.received_quantity)}
-                                                        </strong>
+                                    {/* ARTICLES DE LA DEMANDE */}
 
-                                                        <div className="po-mini-progress">
-                                                            <span
-                                                                style={{
-                                                                    width: `${progress}%`
-                                                                }}
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                </td>
+                                    {isExpanded && (
+                                        <div className="po-request-content">
+                                            <div className="po-request-content-heading">
+                                                <div>
+                                                    <h3>Articles de la demande</h3>
+                                                    <p>
+                                                        Suivi individuel des étapes de réception
+                                                    </p>
+                                                </div>
 
-                                                <td className="po-number-cell">
-                                                    <strong
-                                                        className={
-                                                            Number(item.remaining_quantity) > 0
-                                                                ? "po-remaining"
-                                                                : "po-zero"
-                                                        }
-                                                    >
-                                                        {formatNumber(item.remaining_quantity)}
-                                                    </strong>
-                                                </td>
-
-                                                <td>
-                                                    <span
-                                                        className={`po-status-badge ${status.className}`}
-                                                    >
-                                                        <Icon name={status.icon} size={14} />
-                                                        {status.label}
+                                                <div className="po-request-totals">
+                                                    <span>
+                                                        Reçu : <strong>{formatNumber(group.received)}</strong>
                                                     </span>
-                                                </td>
+                                                    <span>
+                                                        Restant : <strong>{formatNumber(group.remaining)}</strong>
+                                                    </span>
+                                                </div>
+                                            </div>
 
-                                                <td>
-                                                    <div className="po-date-cell">
-                                                        <Icon name="calendar" size={14} />
-                                                        {formatDate(item.last_received_at)}
-                                                    </div>
-                                                </td>
+                                            <div className="po-request-articles">
+                                                {group.articles.map((item, index) => {
+                                                    const status = getReceiptStatus(item);
+                                                    const articleKey =
+                                                        item.receipt_id ||
+                                                        `${group.id}-${item.selection_id || index}`;
 
-                                                <td>
-                                                    <div className="po-row-actions">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => toggleRow(receiptId)}
-                                                            aria-label="Afficher les détails"
-                                                            title="Afficher les détails"
+                                                    return (
+                                                        <div
+                                                            className="po-article-card"
+                                                            key={articleKey}
                                                         >
-                                                            <Icon
-                                                                name={isExpanded
-                                                                    ? "chevronUp"
-                                                                    : "chevronDown"}
-                                                                size={17}
-                                                            />
-                                                        </button>
+                                                            <div className="po-article-header">
+                                                                <div className="po-article-name">
+                                                                    <span className="po-article-number">
+                                                                        Article {index + 1}
+                                                                    </span>
 
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setSelectedReceipt(item)}
-                                                            aria-label="Voir l'historique"
-                                                            title="Voir l'historique"
-                                                        >
-                                                            <Icon name="history" size={16} />
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
+                                                                    <h4>
+                                                                        {item.article_name ||
+                                                                            "Article non renseigné"}
+                                                                    </h4>
 
-                                            {/* Détails supplémentaires */}
+                                                                    {item.supplier_reference && (
+                                                                        <small>
+                                                                            Référence : {item.supplier_reference}
+                                                                        </small>
+                                                                    )}
+                                                                </div>
 
-                                            {isExpanded && (
-                                                <tr className="po-expanded-row">
-                                                    <td colSpan="9">
-                                                        <div className="po-expanded-content">
-
-                                                            <div>
-                                                                <span>Demandeur</span>
-                                                                <strong>
-                                                                    <Icon name="user" size={15} />
-                                                                    {[
-                                                                        item.employee_first_name,
-                                                                        item.employee_last_name
-                                                                    ].filter(Boolean).join(" ") || "Non renseigné"}
-                                                                </strong>
+                                                                <span className={`po-status-badge ${status.className}`}>
+                                                                    <Icon name={status.icon} size={14} />
+                                                                    {status.label}
+                                                                </span>
                                                             </div>
 
-                                                            <div>
-                                                                <span>Quantité sélectionnée</span>
-                                                                <strong>
-                                                                    {formatNumber(item.selected_quantity)}
-                                                                </strong>
+                                                            <div className="po-article-information">
+                                                                <div>
+                                                                    <span>Fournisseur</span>
+                                                                    <strong>
+                                                                        {item.supplier_name ||
+                                                                            "Non renseigné"}
+                                                                    </strong>
+                                                                </div>
+
+                                                                <div>
+                                                                    <span>Devis</span>
+                                                                    <strong>
+                                                                        {item.quote_number ||
+                                                                            `Devis #${item.quote_id || "—"}`}
+                                                                    </strong>
+                                                                </div>
+
+                                                                <div>
+                                                                    <span>Commandé</span>
+                                                                    <strong>
+                                                                        {formatNumber(item.ordered_quantity)}
+                                                                    </strong>
+                                                                </div>
+
+                                                                <div>
+                                                                    <span>Reçu</span>
+                                                                    <strong className="po-quantity-received">
+                                                                        {formatNumber(item.received_quantity)}
+                                                                    </strong>
+                                                                </div>
+
+                                                                <div>
+                                                                    <span>Restant</span>
+                                                                    <strong className="po-quantity-remaining">
+                                                                        {formatNumber(item.remaining_quantity)}
+                                                                    </strong>
+                                                                </div>
+
+                                                                <div>
+                                                                    <span>Dernière réception</span>
+                                                                    <strong>
+                                                                        {formatDate(item.last_received_at)}
+                                                                    </strong>
+                                                                </div>
                                                             </div>
 
-                                                            <div>
-                                                                <span>Prix unitaire HT</span>
-                                                                <strong>
-                                                                    {item.unit_price_ht != null
-                                                                        ? `${formatNumber(item.unit_price_ht)} ${item.currency || "TND"}`
-                                                                        : "Non renseigné"}
-                                                                </strong>
-                                                            </div>
+                                                            {renderArticleSteps(item)}
 
-                                                            <div>
-                                                                <span>Prix unitaire TTC</span>
-                                                                <strong>
-                                                                    {item.unit_price_ttc != null
-                                                                        ? `${formatNumber(item.unit_price_ttc)} ${item.currency || "TND"}`
-                                                                        : "Non renseigné"}
-                                                                </strong>
-                                                            </div>
+                                                            <div className="po-article-footer">
+                                                                <span>
+                                                                    Bon de commande :{" "}
+                                                                    <strong>
+                                                                        {item.purchase_order_status || "Non renseigné"}
+                                                                    </strong>
+                                                                </span>
 
-                                                            <div>
-                                                                <span>Bon de commande</span>
-                                                                <strong>
-                                                                    {item.purchase_order_status || "Non renseigné"}
-                                                                </strong>
+                                                                <button
+                                                                    type="button"
+                                                                    className="po-history-button"
+                                                                    onClick={() => setSelectedReceipt(item)}
+                                                                >
+                                                                    <Icon name="history" size={16} />
+                                                                    Voir l'historique
+                                                                </button>
                                                             </div>
-
-                                                            <div>
-                                                                <span>Envoi du bon</span>
-                                                                <strong>
-                                                                    {formatDate(item.purchase_order_sent_at)}
-                                                                </strong>
-                                                            </div>
-
-                                                            <div>
-                                                                <span>Création réception</span>
-                                                                <strong>
-                                                                    {formatDate(item.receipt_created_at)}
-                                                                </strong>
-                                                            </div>
-
                                                         </div>
-                                                    </td>
-                                                </tr>
-                                            )}
-
-                                        </React.Fragment>
-                                    );
-                                })}
-                            </tbody>
-
-                        </table>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
+                                </article>
+                            );
+                        })}
                     </div>
                 )}
-
             </section>
 
-            {/* Modal historique des réceptions */}
+            {/* HISTORIQUE */}
 
             {selectedReceipt && (
                 <div
                     className="po-modal-overlay"
-                    onMouseDown={(event) => {
+                    onMouseDown={event => {
                         if (event.target === event.currentTarget) {
                             closeHistory();
                         }
@@ -798,15 +939,12 @@ const PurchaseOrderTracking = () => {
                         aria-modal="true"
                         aria-labelledby="po-history-title"
                     >
-
                         <div className="po-modal-header">
                             <div>
                                 <span>HISTORIQUE</span>
-
                                 <h2 id="po-history-title">
                                     Historique des réceptions
                                 </h2>
-
                                 <p>
                                     {selectedReceipt.article_name ||
                                         "Article non renseigné"}
@@ -848,7 +986,7 @@ const PurchaseOrderTracking = () => {
                         <div className="po-history-list">
                             {Array.isArray(selectedReceipt.receipt_history) &&
                             selectedReceipt.receipt_history.length > 0 ? (
-                                selectedReceipt.receipt_history.map((entry) => (
+                                selectedReceipt.receipt_history.map(entry => (
                                     <div
                                         className="po-history-entry"
                                         key={entry.id}
@@ -873,7 +1011,8 @@ const PurchaseOrderTracking = () => {
                                                 {[
                                                     entry.received_by_first_name,
                                                     entry.received_by_last_name
-                                                ].filter(Boolean).join(" ") || "Utilisateur non renseigné"}
+                                                ].filter(Boolean).join(" ") ||
+                                                    "Utilisateur non renseigné"}
                                             </p>
 
                                             {entry.note && (
@@ -896,18 +1035,13 @@ const PurchaseOrderTracking = () => {
                         </div>
 
                         <div className="po-modal-footer">
-                            <button
-                                type="button"
-                                onClick={closeHistory}
-                            >
+                            <button type="button" onClick={closeHistory}>
                                 Fermer
                             </button>
                         </div>
-
                     </div>
                 </div>
             )}
-
         </div>
     );
 };

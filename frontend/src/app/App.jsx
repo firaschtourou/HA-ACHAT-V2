@@ -12,11 +12,15 @@ import {
 import Login from "../pages/auth/Login";
 import RoleRedirect from "../routes/RoleRedirect";
 import ProtectedRoute from "../routes/ProtectedRoute";
+import ForgotPassword from "../pages/auth/ForgotPassword";
+import VerifyResetCode from "../pages/auth/VerifyResetCode";
+import ResetPassword from "../pages/auth/ResetPassword";
 
 // Layouts
 import AdminLayout from "../layouts/AdminLayout/AdminLayout";
 import EmployeeLayout from "../layouts/EmployeeLayout/EmployeeLayout";
 import ManagerLayout from "../layouts/ManagerLayout/ManagerLayout";
+import ResponsableAchatLayout from "../layouts/ResponsableAchatLayout/ResponsableAchatLayout";
 
 // Admin pages
 import Dashboard from "../pages/admin/Dashboard/Dashboard";
@@ -41,6 +45,16 @@ import QuoteDetails from "../pages/manager/QuoteDetails/QuoteDetails";
 import PurchaseOrderTracking from "../pages/manager/PurchaseOrderTracking/PurchaseOrderTracking";
 import ManagerRequestDetails from "../pages/manager/RequestDetails/RequestDetails"
 
+// Responsable Achat Pages
+import ResponsableAchatDashboard from "../pages/responsableAchat/Dashboard/Dashboard"
+import Requests from "../pages/responsableAchat/Requests/Requests";
+import RequestsDetails from "../pages/responsableAchat/Requests/RequestDetails"
+import Consultation from "../pages/responsableAchat/Consultations/Consultations";
+import ConsultationDetails from "../pages/responsableAchat/Consultations/ConsultationDetails";
+import Quote from "../pages/responsableAchat/Quotes/Quotes";
+import QuotesDetails from "../pages/responsableAchat/Quotes/QuoteDetails"
+import SelectedArticles from "../pages/responsableAchat/SelectedArticles/SelectedArticles";
+import PurchaseOrderReceipts from "../pages/responsableAchat/PurchaseOrderReceipts/PurchaseOrderReceipts";
 
 const Unauthorized = () => (
     <div>
@@ -49,13 +63,7 @@ const Unauthorized = () => (
     </div>
 );
 
-const DashboardPlaceholder = ({ role }) => (
-    <div>
-        <h1>HA ACHAT</h1>
-        <p>Espace {role}</p>
-        <p>Tableau de bord en cours de construction.</p>
-    </div>
-);
+
 
 function App() {
     return (
@@ -65,6 +73,9 @@ function App() {
                 <Route path="/" element={<RoleRedirect />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/unauthorized" element={<Unauthorized />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/verify-reset-code" element={<VerifyResetCode />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
 
                 {/* Employee workspace */}
                 <Route
@@ -155,13 +166,62 @@ function App() {
 
                 {/* Responsable Achat workspace */}
                 <Route
-                    path="/purchase/dashboard"
+                    path="/purchase"
                     element={
                         <ProtectedRoute allowedRoles={["RESPONSABLE_ACHAT"]}>
-                            <DashboardPlaceholder role="Responsable Achat" />
+                            <ResponsableAchatLayout />
                         </ProtectedRoute>
                     }
-                />
+                >
+                    <Route
+                        index
+                        element={<Navigate to="dashboard" replace />}
+                    />
+
+                    <Route
+                        path="dashboard"
+                        element={<ResponsableAchatDashboard />}
+                    />
+
+                    <Route
+                        path="requests"
+                        element={<Requests />}
+                    />
+
+                    <Route
+                        path="requests/:id"
+                        element={<RequestsDetails />}
+                    />
+
+                    <Route
+                        path="consultations"
+                        element={<Consultation/>}
+                    />
+                    <Route
+                        path="consultations/:id"
+                        element={<ConsultationDetails/>}
+                    />
+
+                    <Route
+                        path="quotes"
+                        element={<Quote />}
+                    />
+
+                    <Route
+                        path="quotes/:quoteId/extractions"
+                        element={<QuotesDetails />}
+                    />
+
+                    <Route
+                        path="comparison"
+                        element={<SelectedArticles />}
+                    />
+
+                    <Route
+                        path="receipts"
+                        element={<PurchaseOrderReceipts />}
+                    />
+                </Route>
 
                 {/* Admin workspace */}
                 <Route

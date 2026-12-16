@@ -1,0 +1,392 @@
+
+/* =====================================================
+   VERIFY CODE - PAGE
+===================================================== */
+
+.verify-code-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background:
+        radial-gradient(circle at 10% 10%, rgba(245, 130, 32, 0.09), transparent 30%),
+        radial-gradient(circle at 90% 90%, rgba(245, 130, 32, 0.07), transparent 30%),
+        #f5f6f8;
+    font-family: inherit;
+}
+
+.verify-code-container {
+    width: 100%;
+    max-width: 490px;
+}
+
+/* =====================================================
+   BRAND
+===================================================== */
+
+.verify-code-brand {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.verify-code-brand h1 {
+    margin: 0;
+    color: #f58220;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.verify-code-brand p {
+    margin: 7px 0 0;
+    color: #777e89;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+/* =====================================================
+   CARD
+===================================================== */
+
+.verify-code-card {
+    width: 100%;
+    padding: 42px 40px;
+    background: #ffffff;
+    border: 1px solid #eceef1;
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(25, 35, 50, 0.07);
+}
+
+/* =====================================================
+   ICON
+===================================================== */
+
+.verify-code-icon {
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(245, 130, 32, 0.11);
+    border-radius: 18px;
+    color: #f58220;
+}
+
+.verify-code-icon svg {
+    width: 32px;
+    height: 32px;
+}
+
+/* =====================================================
+   HEADING
+===================================================== */
+
+.verify-code-heading {
+    text-align: center;
+    margin-bottom: 29px;
+}
+
+.verify-code-heading h2 {
+    margin: 0 0 12px;
+    color: #202936;
+    font-size: 24px;
+    font-weight: 750;
+}
+
+.verify-code-heading > p {
+    margin: 0;
+    color: #737c89;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.verify-code-email {
+    display: inline-block;
+    max-width: 100%;
+    margin: 13px 0;
+    padding: 10px 15px;
+    overflow-wrap: anywhere;
+    border: 1px solid rgba(245, 130, 32, 0.2);
+    border-radius: 8px;
+    background: rgba(245, 130, 32, 0.07);
+    color: #d96b0d;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.verify-code-heading .verify-code-instruction {
+    margin-top: 5px;
+    font-size: 13px;
+}
+
+/* =====================================================
+   FORM FIELD
+===================================================== */
+
+.verify-code-field {
+    margin-bottom: 24px;
+}
+
+.verify-code-field label {
+    display: block;
+    margin-bottom: 11px;
+    color: #343d4b;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.verify-code-field input {
+    width: 100%;
+    height: 62px;
+    padding: 10px 15px;
+    border: 1px solid #dce0e6;
+    border-radius: 10px;
+    outline: none;
+    background: #ffffff;
+    color: #202936;
+    font-family: inherit;
+    font-size: 27px;
+    font-weight: 750;
+    letter-spacing: 13px;
+    text-align: center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.verify-code-field input::placeholder {
+    color: #d3d7dd;
+}
+
+.verify-code-field input:focus {
+    border-color: #f58220;
+    box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.12);
+}
+
+.verify-code-field input:disabled {
+    background: #f4f5f7;
+    cursor: not-allowed;
+}
+
+.verify-code-counter {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    color: #89919d;
+    font-size: 12px;
+}
+
+.verify-code-counter strong {
+    color: #e87514;
+    font-weight: 750;
+}
+
+/* =====================================================
+   SUBMIT BUTTON
+===================================================== */
+
+.verify-code-submit {
+    width: 100%;
+    min-height: 51px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 9px;
+    background: #f58220;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.verify-code-submit:hover:not(:disabled) {
+    background: #e66e0c;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 15px rgba(245, 130, 32, 0.23);
+}
+
+.verify-code-submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* =====================================================
+   SPINNER
+===================================================== */
+
+.verify-code-spinner {
+    width: 17px;
+    height: 17px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: verifyCodeSpin 0.7s linear infinite;
+}
+
+@keyframes verifyCodeSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* =====================================================
+   MESSAGES
+===================================================== */
+
+.verify-code-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 14px;
+    margin-bottom: 20px;
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.verify-code-message.error {
+    color: #b42318;
+    background: #fff1f0;
+    border: 1px solid #ffd5d2;
+}
+
+.verify-code-message.success {
+    color: #18794e;
+    background: #ecfdf3;
+    border: 1px solid #b7ebc6;
+}
+
+.verify-code-message .message-icon {
+    flex-shrink: 0;
+    width: 19px;
+    height: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: 800;
+}
+
+/* =====================================================
+   RESEND CODE
+===================================================== */
+
+.verify-code-resend {
+    margin-top: 25px;
+    text-align: center;
+}
+
+.verify-code-resend p {
+    margin: 0 0 8px;
+    color: #7d8693;
+    font-size: 13px;
+}
+
+.verify-code-resend button {
+    padding: 4px 8px;
+    border: none;
+    background: transparent;
+    color: #e87514;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.verify-code-resend button:hover:not(:disabled) {
+    color: #bd5900;
+    text-decoration: underline;
+}
+
+.verify-code-resend button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* =====================================================
+   BACK
+===================================================== */
+
+.verify-code-back {
+    margin-top: 23px;
+    padding-top: 20px;
+    border-top: 1px solid #edf0f3;
+    text-align: center;
+}
+
+.verify-code-back a {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #596474;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.verify-code-back a:hover {
+    color: #f58220;
+}
+
+.verify-code-back a span {
+    font-size: 19px;
+}
+
+/* =====================================================
+   FOOTER
+===================================================== */
+
+.verify-code-footer {
+    margin: 27px 0 0;
+    color: #9299a4;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 480px) {
+    .verify-code-page {
+        padding: 25px 15px;
+    }
+
+    .verify-code-brand {
+        margin-bottom: 23px;
+    }
+
+    .verify-code-brand h1 {
+        font-size: 29px;
+    }
+
+    .verify-code-card {
+        padding: 32px 22px;
+        border-radius: 14px;
+    }
+
+    .verify-code-heading h2 {
+        font-size: 21px;
+    }
+
+    .verify-code-heading > p {
+        font-size: 13px;
+    }
+
+    .verify-code-field input {
+        height: 57px;
+        font-size: 24px;
+        letter-spacing: 10px;
+    }
+
+    .verify-code-counter {
+        font-size: 11px;
+    }
+}

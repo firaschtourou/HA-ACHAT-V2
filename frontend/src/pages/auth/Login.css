@@ -212,3 +212,13 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+.login-success {
+    padding: 13px 15px;
+    margin-bottom: 20px;
+    border: 1px solid #b7ebc6;
+    border-radius: 9px;
+    background: #ecfdf3;
+    color: #18794e;
+    font-size: 13px;
+    line-height: 1.6;
+}
