@@ -30,6 +30,11 @@ const MENU_ITEMS = [
         path: "/manager/purchase-order-tracking",
         title: "Suivi des livraisons",
     },
+    {
+        id: "profile",
+        path: "/manager/profile",
+        title: "Mon profil",
+    },
 ];
 
 const ManagerLayout = () => {

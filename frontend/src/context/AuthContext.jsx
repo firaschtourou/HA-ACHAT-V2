@@ -1,3 +1,4 @@
+
 import React, {
     createContext,
     useCallback,
@@ -18,11 +19,11 @@ export const AuthProvider = ({ children }) => {
     const login = useCallback(async (credentials) => {
         const response = await authService.login(credentials);
 
-// Les données sont enveloppées dans response.data
-const authData = response.data;
+        const authData = response.data;
 
-const accessToken = authData?.accessToken;
-const authenticatedUser = authData?.user;
+        const accessToken = authData?.accessToken;
+        const authenticatedUser = authData?.user;
+
         if (!accessToken || !authenticatedUser) {
             throw new Error("Réponse d'authentification invalide.");
         }
@@ -45,28 +46,47 @@ const authenticatedUser = authData?.user;
         }
     }, []);
 
+    // Actualiser les informations utilisateur
+    const updateUser = useCallback((updatedUser) => {
+        if (!updatedUser || typeof updatedUser !== "object") {
+            return;
+        }
+
+        setUser((currentUser) => ({
+            ...currentUser,
+            ...updatedUser,
+        }));
+    }, []);
+
+    // Actualiser le profil depuis le backend
+    const refreshUser = useCallback(async () => {
+        const response = await authService.getCurrentUser();
+
+        const authenticatedUser =
+            response?.data?.data?.user ||
+            response?.data?.data ||
+            response?.data?.user ||
+            response?.data ||
+            response?.user ||
+            response;
+
+        if (!authenticatedUser?.role) {
+            throw new Error(
+                "Impossible de récupérer le profil utilisateur."
+            );
+        }
+
+        setUser(authenticatedUser);
+
+        return authenticatedUser;
+    }, []);
+
     // Vérifier la session au démarrage
     useEffect(() => {
         const initializeAuth = async () => {
             try {
                 if (tokenStorage.hasToken()) {
-                    const response = await authService.getCurrentUser();
-
-                    const authenticatedUser =
-                        response?.data?.data?.user ||
-                        response?.data?.data ||
-                        response?.data?.user ||
-                        response?.data ||
-                        response?.user ||
-                        response;
-
-                    if (!authenticatedUser?.role) {
-                        throw new Error(
-                            "Impossible de restaurer la session : rôle utilisateur introuvable."
-                        );
-                    }
-
-                    setUser(authenticatedUser);
+                    await refreshUser();
                 }
             } catch (error) {
                 tokenStorage.removeToken();
@@ -77,14 +97,16 @@ const authenticatedUser = authData?.user;
         };
 
         initializeAuth();
-    }, []);
+    }, [refreshUser]);
 
     const value = {
         user,
         isAuthenticated: Boolean(user),
         isLoading,
         login,
-        logout
+        logout,
+        updateUser,
+        refreshUser,
     };
 
     return (

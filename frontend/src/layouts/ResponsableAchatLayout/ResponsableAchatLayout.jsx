@@ -45,7 +45,12 @@ const MENU_ITEMS = [
         path: "/purchase/receipts",
         title: "Réception des articles",
         subtitle: "Suivi des quantités reçues et des livraisons"
-    }
+    },
+    {
+        id: "profile",
+        path: "/purchase/profile",
+        title: "Mon profil",
+    },
 ];
 
 const ResponsableAchatLayout = () => {

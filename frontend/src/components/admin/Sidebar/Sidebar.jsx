@@ -12,6 +12,7 @@ import {
     FiChevronLeft,
     FiChevronRight,
     FiShoppingBag,
+    FiUser,
 } from "react-icons/fi";
 
 import "./Sidebar.css";
@@ -59,6 +60,12 @@ const Sidebar = ({
             label: "Paramètres",
             icon: <FiSettings />,
             path: "/admin/settings",
+        },
+        {
+            id: "profile",
+            label: "Mon profil",
+            icon: <FiUser />,
+            path: "/admin/profile",
         },
     ];
 

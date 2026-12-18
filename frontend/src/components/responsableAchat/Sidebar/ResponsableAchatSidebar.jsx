@@ -10,7 +10,8 @@ import {
     ChevronLeft,
     ChevronRight,
     LogOut,
-    ShoppingCart
+    ShoppingCart,
+    User
 } from "lucide-react";
 
 import "./ResponsableAchatSidebar.css";
@@ -51,6 +52,12 @@ const MENU_ITEMS = [
         title: "Réception des articles",
         path: "/purchase/receipts",
         icon: PackageCheck
+    },
+    {
+        id: "profile",
+        title: "Mon profil",
+        path: "/purchase/profile",
+        icon: User
     }
 ];
 
@@ -117,6 +124,8 @@ const ResponsableAchatSidebar = ({
                             }`}
                             onClick={() => onNavigate(item.path)}
                             title={collapsed ? item.title : undefined}
+                            aria-label={item.title}
+                            aria-current={isActive ? "page" : undefined}
                         >
                             <Icon
                                 size={19}

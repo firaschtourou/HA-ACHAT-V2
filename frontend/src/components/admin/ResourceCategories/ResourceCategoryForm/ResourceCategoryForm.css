@@ -320,3 +320,186 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+
+/* =====================================================
+   DÉPARTEMENTS - SÉLECTION MULTIPLE
+===================================================== */
+
+.resource-category-form__department-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.resource-category-form__department-heading label {
+    margin-bottom: 0;
+}
+
+.resource-category-form__department-count {
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: rgba(245, 130, 32, 0.12);
+    color: #d96c0b;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.resource-category-form__department-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    background: rgba(49, 92, 96, 0.07);
+    color: #315c60;
+}
+
+.resource-category-form__department-info svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.resource-category-form__department-info p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.resource-category-form__departments {
+    border: 1px solid #e1e5e9;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.resource-category-form__departments.is-invalid {
+    border-color: #dc3545;
+}
+
+.resource-category-form__select-all {
+    width: 100%;
+    padding: 11px 14px;
+    border: none;
+    border-bottom: 1px solid #e9ecef;
+    background: #f8f9fa;
+    color: #315c60;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.resource-category-form__select-all:hover:not(:disabled) {
+    background: #edf1f2;
+}
+
+.resource-category-form__select-all:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.resource-category-form__department-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    padding: 12px;
+    max-height: 190px;
+    overflow-y: auto;
+}
+
+.resource-category-form__department-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 11px;
+    margin: 0;
+    border: 1px solid #e5e8eb;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.2s ease,
+                background 0.2s ease;
+}
+
+.resource-category-form__department-option:hover {
+    border-color: #f58220;
+    background: #fffaf5;
+}
+
+.resource-category-form__department-option.is-selected {
+    border-color: #f58220;
+    background: rgba(245, 130, 32, 0.07);
+}
+
+.resource-category-form__department-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.resource-category-form__department-checkbox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    border: 1.5px solid #cbd1d7;
+    border-radius: 5px;
+    background: #fff;
+    color: #fff;
+    transition: all 0.2s ease;
+}
+
+.resource-category-form__department-option.is-selected
+.resource-category-form__department-checkbox {
+    border-color: #f58220;
+    background: #f58220;
+}
+
+.resource-category-form__department-checkbox svg {
+    width: 13px;
+    height: 13px;
+    stroke-width: 3;
+}
+
+.resource-category-form__department-name {
+    min-width: 0;
+    color: #343a40;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.resource-category-form__no-departments {
+    padding: 15px;
+    border: 1px dashed #d6dce1;
+    border-radius: 8px;
+    color: #737d87;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Accessibilité clavier */
+.resource-category-form__department-option:focus-within {
+    outline: 2px solid rgba(245, 130, 32, 0.4);
+    outline-offset: 2px;
+}
+
+/* Responsive */
+@media (max-width: 520px) {
+    .resource-category-form__department-list {
+        grid-template-columns: 1fr;
+    }
+
+    .resource-category-form__department-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

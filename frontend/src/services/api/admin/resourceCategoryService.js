@@ -3,6 +3,13 @@ import apiClient from "../apiClient";
 
 const RESOURCE_CATEGORIES_ENDPOINT = "/admin/resource-categories";
 
+const DEFAULT_PAGINATION = {
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0
+};
+
 const resourceCategoryService = {
     // ==========================================
     // LIST
@@ -16,12 +23,7 @@ const resourceCategoryService = {
 
         return {
             categories: response.data.data || [],
-            pagination: response.data.meta || {
-                page: 1,
-                limit: 10,
-                total: 0,
-                totalPages: 0
-            }
+            pagination: response.data.meta || DEFAULT_PAGINATION
         };
     },
 
@@ -54,9 +56,16 @@ const resourceCategoryService = {
     // ==========================================
 
     async createResourceCategory(categoryData) {
+        const payload = {
+            name: categoryData.name,
+            description: categoryData.description,
+            department_ids: categoryData.department_ids,
+            status: categoryData.status
+        };
+
         const response = await apiClient.post(
             RESOURCE_CATEGORIES_ENDPOINT,
-            categoryData
+            payload
         );
 
         return response.data.data;
@@ -67,9 +76,16 @@ const resourceCategoryService = {
     // ==========================================
 
     async updateResourceCategory(id, categoryData) {
+        const payload = {
+            name: categoryData.name,
+            description: categoryData.description,
+            department_ids: categoryData.department_ids,
+            status: categoryData.status
+        };
+
         const response = await apiClient.put(
             `${RESOURCE_CATEGORIES_ENDPOINT}/${id}`,
-            categoryData
+            payload
         );
 
         return response.data.data;

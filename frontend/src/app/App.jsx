@@ -15,6 +15,7 @@ import ProtectedRoute from "../routes/ProtectedRoute";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import VerifyResetCode from "../pages/auth/VerifyResetCode";
 import ResetPassword from "../pages/auth/ResetPassword";
+import Profile from "../pages/profile/profile"
 
 // Layouts
 import AdminLayout from "../layouts/AdminLayout/AdminLayout";
@@ -115,6 +116,10 @@ function App() {
                         path="tracking"
                         element={<MyTracking />}
                     />
+                    <Route
+                        path="profile"
+                        element={<Profile />}
+                    />
 
                 </Route>
 
@@ -161,6 +166,11 @@ function App() {
                         <Route
                             path="purchase-order-tracking"
                             element={<PurchaseOrderTracking />}
+                        />
+
+                        <Route
+                            path="profile"
+                            element={<Profile />}
                         />
                     </Route>
 
@@ -221,6 +231,11 @@ function App() {
                         path="receipts"
                         element={<PurchaseOrderReceipts />}
                     />
+
+                    <Route
+                        path="profile"
+                        element={<Profile />}
+                    />
                 </Route>
 
                 {/* Admin workspace */}
@@ -243,6 +258,10 @@ function App() {
                     <Route path="resources" element={<Ressources />} />
                     <Route path="suppliers" element={<AdminSuppliers />} />
                     <Route path="settings" element={<AdminSettings />} />
+                    <Route
+                        path="profile"
+                        element={<Profile />}
+                    />
                 </Route>
 
                 {/* Fallback */}

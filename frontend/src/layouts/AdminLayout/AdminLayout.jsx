@@ -43,6 +43,11 @@ const ADMIN_MENU_ITEMS = [
         path: "/admin/settings",
         title: "Paramètres",
     },
+    {
+        id: "profile",
+        path: "/admin/profile",
+        title: "Mon profil",
+    },
 ];
 
 const AdminLayout = () => {

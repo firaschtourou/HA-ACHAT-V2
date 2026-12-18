@@ -10,6 +10,7 @@ import {
     FiChevronLeft,
     FiChevronRight,
     FiShoppingBag,
+    FiUser,
 } from "react-icons/fi";
 
 import "./ManagerSidebar.css";
@@ -45,6 +46,12 @@ const ManagerSidebar = ({
             label: "Suivi des commandes",
             icon: <FiTruck />,
             path: "/manager/purchase-order-tracking",
+        },
+        {
+            id: "profile",
+            label: "Mon profil",
+            icon: <FiUser />,
+            path: "/manager/profile",
         },
     ];
 

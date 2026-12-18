@@ -33,6 +33,11 @@ const EMPLOYEE_MENU_ITEMS = [
         path: "/employee/tracking",
         title: "Mes articles et réceptions",
     },
+    {
+        id: "profile",
+        path: "/employee/profile",
+        title: "Mon profil",
+    },
 ];
 
 const EmployeeLayout = () => {

@@ -10,6 +10,7 @@ import {
     FiChevronLeft,
     FiChevronRight,
     FiShoppingBag,
+    FiUser,
 } from "react-icons/fi";
 
 import "./EmployeeSidebar.css";
@@ -45,6 +46,12 @@ const EmployeeSidebar = ({
             label: "Mes articles et réceptions",
             icon: <FiPackage />,
             path: "/employee/tracking",
+        },
+        {
+            id: "profile",
+            label: "Mon profil",
+            icon: <FiUser />,
+            path: "/employee/profile",
         },
     ];
 

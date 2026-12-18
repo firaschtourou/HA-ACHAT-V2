@@ -1465,6 +1465,40 @@ const updateRequestGeneralInfo = async (db, data) => {
 
     return rows[0] || null;
 };
+/**
+ * Récupère les catégories actives associées à un département.
+ * Relation Many-to-Many :
+ * resource_categories <-> department_resource_categories <-> departments
+ */
+const findActiveCategoriesByDepartment = async (
+    db,
+    departmentId
+) => {
+    const query = `
+        SELECT
+            rc.id,
+            rc.name,
+            rc.description,
+            rc.status
+        FROM resource_categories rc
+
+        INNER JOIN department_resource_categories drc
+            ON drc.category_id = rc.id
+
+        INNER JOIN departments d
+            ON d.id = drc.department_id
+
+        WHERE drc.department_id = $1
+          AND rc.status = TRUE
+          AND d.status = TRUE
+
+        ORDER BY rc.name ASC, rc.id ASC
+    `;
+
+    const { rows } = await db.query(query, [departmentId]);
+
+    return rows;
+};
 
 module.exports = {
     findActiveEmployee,
@@ -1493,5 +1527,6 @@ module.exports = {
     createRequestStatusHistory,
     findPurchaseOrderReceiptsByEmployee,
     updateRequestGeneralInfo,
+    findActiveCategoriesByDepartment,
 
 };
