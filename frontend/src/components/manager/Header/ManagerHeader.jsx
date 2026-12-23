@@ -2,10 +2,11 @@
 import React from "react";
 
 import {
-    FiBell,
     FiChevronDown,
     FiMenu,
 } from "react-icons/fi";
+
+import NotificationBell from "../../../components/notifications/NotificationBell";
 
 import "./ManagerHeader.css";
 
@@ -60,14 +61,7 @@ const ManagerHeader = ({
             {/* RIGHT */}
             <div className="manager-header-right">
 
-                <button
-                    type="button"
-                    className="manager-header-notification"
-                    aria-label="Notifications"
-                    title="Notifications"
-                >
-                    <FiBell />
-                </button>
+                <NotificationBell basePath="/manager" />
 
                 <div className="manager-header-divider" />
 

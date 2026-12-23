@@ -1,6 +1,13 @@
 
 import React from "react";
-import { FiBell, FiChevronDown, FiMenu } from "react-icons/fi";
+
+import {
+    FiChevronDown,
+    FiMenu,
+} from "react-icons/fi";
+
+import NotificationBell from "../../../components/notifications/NotificationBell";
+
 import "./Header.css";
 
 const Header = ({
@@ -23,7 +30,10 @@ const Header = ({
 
     return (
         <header className="admin-header">
+
+            {/* LEFT SECTION */}
             <div className="header-left">
+
                 <button
                     type="button"
                     className="mobile-menu-button"
@@ -39,19 +49,16 @@ const Header = ({
                         Bienvenue dans votre espace d'administration.
                     </p>
                 </div>
+
             </div>
 
+            {/* RIGHT SECTION */}
             <div className="header-right">
-                <button
-                    type="button"
-                    className="header-notification"
-                    aria-label="Notifications"
-                    title="Notifications"
-                >
-                    <FiBell />
-                </button>
+
+                <NotificationBell basePath="/admin" />
 
                 <div className="header-user">
+
                     <div className="header-avatar">
                         {initials}
                     </div>
@@ -62,8 +69,11 @@ const Header = ({
                     </div>
 
                     <FiChevronDown className="header-user-chevron" />
+
                 </div>
+
             </div>
+
         </header>
     );
 };

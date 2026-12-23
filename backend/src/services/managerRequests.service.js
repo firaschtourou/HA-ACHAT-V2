@@ -1,5 +1,9 @@
+"use strict";
+
 const pool = require("../config/database");
+
 const repository = require("../repositories/managerRequests.repository");
+
 const employeeRequestsRepository = require(
     "../repositories/employeeRequests.repository"
 );
@@ -8,13 +12,63 @@ const employeeResourcesRepository = require(
     "../repositories/employeeResources.repository"
 );
 
-const createError = (message, statusCode) => {
+const notificationsService = require("./notifications.service");
+
+/* =========================================================
+   CONSTANTES
+========================================================= */
+
+const ALLOWED_PRIORITIES = new Set([
+    "FAIBLE",
+    "MOYENNE",
+    "HAUTE",
+    "URGENTE",
+]);
+
+const ALLOWED_STATUSES = new Set([
+    "EN_ATTENTE",
+    "EN_REVISION",
+    "CORRIGER",
+    "APPROUVEE",
+    "REJETEE",
+    "EN_DEVIS",
+    "DEVIS_RECU",
+    "ACHAT",
+    "EN_COURS",
+    "LIVREE",
+    "ANNULEE",
+]);
+
+const MAX_PAGE = 1000000;
+const MAX_PAGE_SIZE = 100;
+const MAX_REQUEST_ITEMS = 50;
+const MAX_ITEM_QUANTITY = 100;
+const MAX_SELECTED_QUANTITY = 10000;
+
+/* =========================================================
+   UTILITAIRES
+========================================================= */
+
+const createError = (message, statusCode = 500, code = null) => {
     const error = new Error(message);
     error.statusCode = statusCode;
+
+    if (code) {
+        error.code = code;
+    }
+
     return error;
 };
 
 const toPositiveId = (value, label = "Identifiant") => {
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) {
+        throw createError(`${label} invalide.`, 400);
+    }
+
     const id = Number(value);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
@@ -24,23 +78,52 @@ const toPositiveId = (value, label = "Identifiant") => {
     return id;
 };
 
-const getManager = async (userId, db = pool) => {
-    const id = toPositiveId(userId, "Utilisateur");
+const normalizeText = (value) => {
+    return typeof value === "string" ? value.trim() : "";
+};
 
-    const manager = await repository.findActiveManager(db, id);
+const normalizePriority = (value) => {
+    const priority = normalizeText(value).toUpperCase();
 
-    if (!manager) {
-        throw createError(
-            "Compte Manager inactif ou aucun département actif ne vous est associé.",
-            403
-        );
+    if (!ALLOWED_PRIORITIES.has(priority)) {
+        throw createError("Priorité invalide.", 400);
     }
 
-    return manager;
+    return priority;
+};
+
+const normalizePagination = (query = {}) => {
+    const rawPage = Number(query.page ?? 1);
+    const rawLimit = Number(query.limit ?? 20);
+
+    if (
+        !Number.isSafeInteger(rawPage) ||
+        rawPage < 1 ||
+        rawPage > MAX_PAGE
+    ) {
+        throw createError("Numéro de page invalide.", 400);
+    }
+
+    if (
+        !Number.isSafeInteger(rawLimit) ||
+        rawLimit < 1
+    ) {
+        throw createError("Nombre d'éléments par page invalide.", 400);
+    }
+
+    const page = rawPage;
+    const limit = Math.min(rawLimit, MAX_PAGE_SIZE);
+    const offset = (page - 1) * limit;
+
+    if (!Number.isSafeInteger(offset)) {
+        throw createError("Paramètres de pagination invalides.", 400);
+    }
+
+    return { page, limit, offset };
 };
 
 const validateComment = (comment, required = false) => {
-    const value = typeof comment === "string" ? comment.trim() : "";
+    const value = normalizeText(comment);
 
     if (required && !value) {
         throw createError(
@@ -59,84 +142,214 @@ const validateComment = (comment, required = false) => {
     return value;
 };
 
+const safeRollback = async (client, context = "Transaction") => {
+    try {
+        await client.query("ROLLBACK");
+    } catch (error) {
+        console.error(
+            `[${context}] Échec du ROLLBACK :`,
+            error.message
+        );
+    }
+};
+
+const getManager = async (userId, db = pool) => {
+    const id = toPositiveId(userId, "Utilisateur");
+
+    const manager = await repository.findActiveManager(db, id);
+
+    if (!manager) {
+        throw createError(
+            "Compte Manager inactif ou aucun département actif ne vous est associé.",
+            403
+        );
+    }
+
+    return manager;
+};
+
+const getManagerFullName = (manager) => {
+    return [
+        manager?.first_name,
+        manager?.last_name,
+    ]
+        .filter(Boolean)
+        .join(" ")
+        .trim() || "Le Manager";
+};
+
+/* =========================================================
+   NOTIFICATIONS CENTRALISÉES
+========================================================= */
+
+/**
+ * Notifie un utilisateur.
+ * La notification utilise la même connexion SQL que la transaction.
+ */
+const notifyUser = async (
+    client,
+    userId,
+    {
+        title,
+        message,
+        type = "DEMANDE",
+    }
+) => {
+    const recipientId = Number(userId);
+
+    if (
+        !Number.isSafeInteger(recipientId) ||
+        recipientId <= 0
+    ) {
+        return null;
+    }
+
+    return notificationsService.createNotification(client, {
+        userId: recipientId,
+        title,
+        message,
+        type,
+    });
+};
+
+/**
+ * Récupère tous les comptes Responsable Achat actifs.
+ *
+ * Le statut est converti en texte pour supporter les valeurs
+ * booléennes TRUE et textuelles ACTIVE sans comparaison
+ * incompatible avec le type SQL de la colonne.
+ */
+const getActiveResponsableAchatIds = async (db = pool) => {
+    const query = `
+        SELECT u.id
+
+        FROM users u
+
+        WHERE UPPER(TRIM(CAST(u.role AS TEXT))) = 'RESPONSABLE_ACHAT'
+
+          AND UPPER(TRIM(CAST(u.status AS TEXT)))
+              IN ('TRUE', 'ACTIVE')
+
+        ORDER BY u.id ASC
+    `;
+
+    const { rows } = await db.query(query);
+
+    return [
+        ...new Set(
+            rows
+                .map((row) => Number(row.id))
+                .filter((id) =>
+                    Number.isSafeInteger(id) && id > 0
+                )
+        ),
+    ];
+};
+
+/**
+ * Notifie les Responsables Achat.
+ * Les notifications sont créées séquentiellement sur le même client
+ * PostgreSQL pour conserver un comportement transactionnel prévisible.
+ */
+const notifyResponsablesAchat = async (
+    client,
+    {
+        title,
+        message,
+        type = "ACHAT",
+    }
+) => {
+    const recipientIds = await getActiveResponsableAchatIds(client);
+
+    for (const userId of recipientIds) {
+        await notifyUser(client, userId, {
+            title,
+            message,
+            type,
+        });
+    }
+
+    return recipientIds.length;
+};
+
+const notifyRequestOwner = async (
+    client,
+    request,
+    title,
+    message
+) => {
+    if (!request) {
+        return null;
+    }
+
+    return notifyUser(client, request.user_id, {
+        title,
+        message,
+        type: "DEMANDE",
+    });
+};
+
+/* =========================================================
+   LISTE DES DEMANDES
+========================================================= */
 
 const getManagerRequests = async (userId, query = {}) => {
-  const manager = await getManager(userId);
+    const manager = await getManager(userId);
+    const { page, limit, offset } = normalizePagination(query);
 
-  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
-  const requestedLimit =
-    Number.parseInt(query.limit, 10) || 20;
-  const limit = Math.min(100, Math.max(1, requestedLimit));
-  const offset = (page - 1) * limit;
+    let status = normalizeText(query.status).toUpperCase();
+    let priority = normalizeText(query.priority).toUpperCase();
 
-const allowedStatuses = [
-    "EN_ATTENTE",
-    "EN_REVISION",
-    "CORRIGER",
-    "APPROUVEE",
-    "REJETEE",
-    "EN_DEVIS",
-    "DEVIS_RECU",
-    "ACHAT",
-    "EN_COURS",
-    "LIVREE",
-    "ANNULEE",
-];
+    if (status === "ALL") status = "";
+    if (priority === "ALL") priority = "";
 
-  const allowedPriorities = [
-    'FAIBLE',
-    'MOYENNE',
-    'HAUTE',
-    'URGENTE'
-  ];
-
-  const status = query.status || null;
-  const priority = query.priority || null;
-  const search =
-    typeof query.search === 'string'
-      ? query.search.trim()
-      : null;
-
-  if (status && status !== 'ALL' &&
-      !allowedStatuses.includes(status)) {
-    const error = new Error('Statut de demande invalide.');
-    error.statusCode = 400;
-    throw error;
-  }
-
-  if (priority && priority !== 'ALL' &&
-      !allowedPriorities.includes(priority)) {
-    const error = new Error('Priorité invalide.');
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const result = await repository.findRequestsByDepartment(
-    pool,
-    manager.department_id,
-    {
-      limit,
-      offset,
-      status: status === 'ALL' ? null : status,
-      priority: priority === 'ALL' ? null : priority,
-      search
+    if (status && !ALLOWED_STATUSES.has(status)) {
+        throw createError("Statut de demande invalide.", 400);
     }
-  );
 
-  return {
-    department: {
-      id: manager.department_id,
-      name: manager.department_name
-    },
-    items: result.items,
-    pagination: {
-      page,
-      limit,
-      total: result.total,
-      totalPages: Math.ceil(result.total / limit)
+    if (priority && !ALLOWED_PRIORITIES.has(priority)) {
+        throw createError("Priorité invalide.", 400);
     }
-  };
+
+    const search = normalizeText(query.search);
+
+    if (search.length > 100) {
+        throw createError(
+            "La recherche ne peut pas dépasser 100 caractères.",
+            400
+        );
+    }
+
+    const result = await repository.findRequestsByDepartment(
+        pool,
+        manager.department_id,
+        {
+            limit,
+            offset,
+            status: status || null,
+            priority: priority || null,
+            search,
+        }
+    );
+
+    return {
+        department: {
+            id: manager.department_id,
+            name: manager.department_name,
+        },
+        items: result.items,
+        pagination: {
+            page,
+            limit,
+            total: result.total,
+            totalPages: Math.ceil(result.total / limit),
+        },
+    };
 };
+
+/* =========================================================
+   DÉTAILS D'UNE DEMANDE
+========================================================= */
 
 const getManagerRequestDetails = async (userId, requestId) => {
     const id = toPositiveId(requestId, "Demande");
@@ -164,6 +377,10 @@ const getManagerRequestDetails = async (userId, requestId) => {
     };
 };
 
+/* =========================================================
+   MODIFICATION D'UNE DEMANDE
+========================================================= */
+
 const updateManagerRequest = async (
     userId,
     requestId,
@@ -172,25 +389,10 @@ const updateManagerRequest = async (
     const managerId = toPositiveId(userId, "Utilisateur");
     const id = toPositiveId(requestId, "Demande");
 
-    const title = typeof input.title === "string"
-        ? input.title.trim()
-        : "";
-
-    const description = typeof input.description === "string"
-        ? input.description.trim()
-        : "";
-
-    const priority = typeof input.priority === "string"
-        ? input.priority.trim().toUpperCase()
-        : "";
-
-    const comment = validateComment(input.comment, false);
-    const allowedPriorities = [
-        "FAIBLE",
-        "MOYENNE",
-        "HAUTE",
-        "URGENTE",
-    ];
+    const title = normalizeText(input.title);
+    const description = normalizeText(input.description);
+    const priority = normalizePriority(input.priority);
+    const comment = validateComment(input.comment);
 
     if (title.length < 3 || title.length > 200) {
         throw createError(
@@ -206,11 +408,8 @@ const updateManagerRequest = async (
         );
     }
 
-    if (!allowedPriorities.includes(priority)) {
-        throw createError("Priorité invalide.", 400);
-    }
-
     let quantity;
+
     if (input.quantity !== undefined) {
         quantity = Number(input.quantity);
 
@@ -244,6 +443,27 @@ const updateManagerRequest = async (
             throw createError("Demande introuvable.", 404);
         }
 
+        if (
+            !["EN_ATTENTE", "EN_REVISION", "CORRIGER"].includes(
+                request.status
+            )
+        ) {
+            throw createError(
+                "Cette demande ne peut plus être modifiée à ce stade.",
+                409
+            );
+        }
+
+        if (quantity !== undefined) {
+            const items = await repository.findRequestItems(client, id);
+
+            if (items.length !== 1) {
+                throw createError(
+                    "La quantité ne peut être modifiée automatiquement que pour une demande contenant une seule ligne de ressource.",
+                    409
+                );
+            }
+        }
 
         const updated = await repository.updateRequest(client, {
             requestId: id,
@@ -261,20 +481,18 @@ const updateManagerRequest = async (
         }
 
         if (quantity !== undefined) {
-            const items = await repository.findRequestItems(client, id);
-
-            if (items.length !== 1) {
-                throw createError(
-                    "La quantité ne peut être modifiée automatiquement que pour une demande contenant une seule ligne de ressource.",
-                    409
-                );
-            }
-
-            await repository.updateRequestQuantity(
+            const updatedQuantity = await repository.updateRequestQuantity(
                 client,
                 id,
                 quantity
             );
+
+            if (!updatedQuantity) {
+                throw createError(
+                    "La quantité de la demande n'a pas pu être modifiée.",
+                    409
+                );
+            }
         }
 
         if (comment) {
@@ -287,27 +505,32 @@ const updateManagerRequest = async (
             });
         }
 
-        await repository.createNotification(client, {
-            userId: request.user_id,
-            title: "Demande modifiée par le Manager",
-            message:
-                `Votre demande ${request.request_number} a été modifiée par ` +
-                `${manager.first_name} ${manager.last_name}.`,
-            type: "DEMANDE",
-        });
+        await notifyRequestOwner(
+            client,
+            request,
+            "Demande modifiée par le Manager",
+            `Votre demande ${request.request_number} a été modifiée par ${getManagerFullName(manager)}.`
+        );
 
         await client.query("COMMIT");
 
         const items = await repository.findRequestItems(pool, id);
 
-        return { ...updated, items };
+        return {
+            ...updated,
+            items,
+        };
     } catch (error) {
-        await client.query("ROLLBACK");
+        await safeRollback(client, "Modification demande");
         throw error;
     } finally {
         client.release();
     }
 };
+
+/* =========================================================
+   CHANGEMENT DU STATUT D'UNE DEMANDE
+========================================================= */
 
 const changeRequestStatus = async (
     userId,
@@ -317,6 +540,10 @@ const changeRequestStatus = async (
 ) => {
     const managerId = toPositiveId(userId, "Utilisateur");
     const id = toPositiveId(requestId, "Demande");
+
+    if (!["APPROUVEE", "EN_REVISION"].includes(newStatus)) {
+        throw createError("Transition de statut non autorisée.", 400);
+    }
 
     const comment = validateComment(
         rawComment,
@@ -341,22 +568,13 @@ const changeRequestStatus = async (
             throw createError("Demande introuvable.", 404);
         }
 
-        if (newStatus === "APPROUVEE") {
         if (!["EN_ATTENTE", "CORRIGER"].includes(request.status)) {
-                throw createError(
-                    "Seules les demandes en attente ou corrigées peuvent être approuvées.",
-                    409
-                );
-            }
-        } else if (newStatus === "EN_REVISION") {
-            if (!["EN_ATTENTE", "CORRIGER"].includes(request.status)) {
-                throw createError(
-                    "Seules les demandes en attente ou corrigées peuvent être renvoyées en révision.",
-                    409
-                );
-            }
-        } else {
-            throw createError("Transition de statut non autorisée.", 400);
+            throw createError(
+                newStatus === "APPROUVEE"
+                    ? "Seules les demandes en attente ou corrigées peuvent être approuvées."
+                    : "Seules les demandes en attente ou corrigées peuvent être renvoyées en révision.",
+                409
+            );
         }
 
         const updated = await repository.updateRequestStatus(client, {
@@ -385,22 +603,36 @@ const changeRequestStatus = async (
             ),
         });
 
-        await repository.createNotification(client, {
-            userId: request.user_id,
-            title: newStatus === "APPROUVEE"
-                ? "Demande validée"
-                : "Demande renvoyée en révision",
-            message: newStatus === "APPROUVEE"
-                ? `Votre demande ${request.request_number} a été validée par le Manager.`
-                : `Votre demande ${request.request_number} nécessite des corrections. Commentaire : ${comment}`,
-            type: "DEMANDE",
-        });
+        if (newStatus === "APPROUVEE") {
+            await notifyRequestOwner(
+                client,
+                request,
+                "Demande validée",
+                `Votre demande ${request.request_number} a été validée par le Manager.`
+            );
+
+            await notifyResponsablesAchat(client, {
+                title: "Nouvelle demande approuvée",
+                message:
+                    `La demande ${request.request_number} — ${request.title} ` +
+                    `a été approuvée par ${getManagerFullName(manager)} ` +
+                    `pour le département ${manager.department_name}.`,
+                type: "ACHAT",
+            });
+        } else {
+            await notifyRequestOwner(
+                client,
+                request,
+                "Demande renvoyée en révision",
+                `Votre demande ${request.request_number} nécessite des corrections. Commentaire : ${comment}`
+            );
+        }
 
         await client.query("COMMIT");
 
         return updated;
     } catch (error) {
-        await client.query("ROLLBACK");
+        await safeRollback(client, "Changement statut demande");
         throw error;
     } finally {
         client.release();
@@ -412,6 +644,10 @@ const approveRequest = (userId, requestId, comment) =>
 
 const requestRevision = (userId, requestId, comment) =>
     changeRequestStatus(userId, requestId, "EN_REVISION", comment);
+
+/* =========================================================
+   SUPPRESSION D'UNE DEMANDE
+========================================================= */
 
 const deleteManagerRequest = async (userId, requestId) => {
     const managerId = toPositiveId(userId, "Utilisateur");
@@ -458,11 +694,11 @@ const deleteManagerRequest = async (userId, requestId) => {
             );
         }
 
-        await repository.createNotification(client, {
-            userId: deleted.user_id,
+        await notifyUser(client, deleted.user_id, {
             title: "Demande supprimée",
             message:
-                `Votre demande ${deleted.request_number} a été supprimée par le Manager.`,
+                `Votre demande ${deleted.request_number} ` +
+                "a été supprimée par le Manager.",
             type: "DEMANDE",
         });
 
@@ -470,17 +706,19 @@ const deleteManagerRequest = async (userId, requestId) => {
 
         return { id: deleted.id };
     } catch (error) {
-        await client.query("ROLLBACK");
+        await safeRollback(client, "Suppression demande");
         throw error;
     } finally {
         client.release();
     }
 };
 
+/* =========================================================
+   TABLEAU DE BORD MANAGER
+========================================================= */
 
 const getManagerDashboard = async (userId) => {
     const manager = await getManager(userId);
-
     const departmentId = manager.department_id;
 
     const [
@@ -488,16 +726,8 @@ const getManagerDashboard = async (userId) => {
         dailyActivity,
         result,
     ] = await Promise.all([
-        repository.getDashboardStatistics(
-            pool,
-            departmentId
-        ),
-
-        repository.getDashboardDailyActivity(
-            pool,
-            departmentId
-        ),
-
+        repository.getDashboardStatistics(pool, departmentId),
+        repository.getDashboardDailyActivity(pool, departmentId),
         repository.findRequestsByDepartment(
             pool,
             departmentId,
@@ -554,7 +784,9 @@ const getManagerDashboard = async (userId) => {
     };
 };
 
-
+/* =========================================================
+   MODIFICATION D'UN ARTICLE
+========================================================= */
 
 const updateManagerRequestItem = async (
     userId,
@@ -570,13 +802,11 @@ const updateManagerRequestItem = async (
     const hasNote = input.note !== undefined;
 
     if (!hasQuantity && !hasNote) {
-        throw createError(
-            "Aucune modification n'a été fournie.",
-            400
-        );
+        throw createError("Aucune modification n'a été fournie.", 400);
     }
 
     let quantity;
+
     if (hasQuantity) {
         quantity = Number(input.quantity);
 
@@ -593,6 +823,7 @@ const updateManagerRequestItem = async (
     }
 
     let note;
+
     if (hasNote) {
         if (input.note !== null && typeof input.note !== "string") {
             throw createError(
@@ -601,9 +832,7 @@ const updateManagerRequestItem = async (
             );
         }
 
-        note = typeof input.note === "string"
-            ? input.note.trim()
-            : "";
+        note = normalizeText(input.note);
 
         if (note.length > 1000) {
             throw createError(
@@ -641,11 +870,8 @@ const updateManagerRequestItem = async (
         }
 
         const items = await repository.findRequestItems(client, id);
-        const itemExists = items.some(
-            (item) => Number(item.id) === lineId
-        );
 
-        if (!itemExists) {
+        if (!items.some((item) => Number(item.id) === lineId)) {
             throw createError(
                 "Cet article n'appartient pas à cette demande ou n'existe plus.",
                 404
@@ -668,25 +894,27 @@ const updateManagerRequestItem = async (
             );
         }
 
-        await repository.createNotification(client, {
-            userId: request.user_id,
-            title: "Article de demande modifié",
-            message:
-                `Un article de votre demande ${request.request_number} ` +
-                "a été modifié par le Manager.",
-            type: "DEMANDE",
-        });
+        await notifyRequestOwner(
+            client,
+            request,
+            "Article de demande modifié",
+            `Un article de votre demande ${request.request_number} a été modifié par le Manager.`
+        );
 
         await client.query("COMMIT");
 
         return updatedItem;
     } catch (error) {
-        await client.query("ROLLBACK");
+        await safeRollback(client, "Modification article demande");
         throw error;
     } finally {
         client.release();
     }
 };
+
+/* =========================================================
+   SUPPRESSION D'UN ARTICLE
+========================================================= */
 
 const deleteManagerRequestItem = async (
     userId,
@@ -733,8 +961,7 @@ const deleteManagerRequestItem = async (
 
         if (items.length <= 1) {
             throw createError(
-                "Impossible de supprimer le dernier article. " +
-                "Pour supprimer toute la demande, utilisez l'action de suppression de la demande.",
+                "Impossible de supprimer le dernier article. Pour supprimer toute la demande, utilisez l'action de suppression de la demande.",
                 409
             );
         }
@@ -752,14 +979,12 @@ const deleteManagerRequestItem = async (
             );
         }
 
-        await repository.createNotification(client, {
-            userId: request.user_id,
-            title: "Article de demande supprimé",
-            message:
-                `Un article de votre demande ${request.request_number} ` +
-                "a été supprimé par le Manager.",
-            type: "DEMANDE",
-        });
+        await notifyRequestOwner(
+            client,
+            request,
+            "Article de demande supprimé",
+            `Un article de votre demande ${request.request_number} a été supprimé par le Manager.`
+        );
 
         await client.query("COMMIT");
 
@@ -768,13 +993,16 @@ const deleteManagerRequestItem = async (
             itemId: lineId,
         };
     } catch (error) {
-        await client.query("ROLLBACK");
+        await safeRollback(client, "Suppression article demande");
         throw error;
     } finally {
         client.release();
     }
 };
 
+/* =========================================================
+   AJOUT D'UN ARTICLE
+========================================================= */
 
 const addManagerRequestItem = async (
     userId,
@@ -784,39 +1012,30 @@ const addManagerRequestItem = async (
     const managerId = toPositiveId(userId, "Utilisateur");
     const id = toPositiveId(requestId, "Demande");
 
-    const MAX_ITEMS = 50;
-    const MAX_QUANTITY = 100;
-    const MAX_ARTICLE_NAME_LENGTH = 200;
-    const MAX_NOTE_LENGTH = 500;
-
-    // Validation de la catégorie.
     const resourceCategoryId = toPositiveId(
         input.resourceCategoryId ?? input.resource_category_id,
         "Catégorie"
     );
 
-    // Validation du département bénéficiaire.
     const beneficiaryDepartmentId = toPositiveId(
         input.beneficiaryDepartmentId ??
         input.beneficiary_department_id,
         "Département bénéficiaire"
     );
 
-    // Validation de la quantité.
     const quantity = Number(input.quantity);
 
     if (
         !Number.isSafeInteger(quantity) ||
         quantity < 1 ||
-        quantity > MAX_QUANTITY
+        quantity > MAX_ITEM_QUANTITY
     ) {
         throw createError(
-            `La quantité doit être comprise entre 1 et ${MAX_QUANTITY}.`,
+            `La quantité doit être comprise entre 1 et ${MAX_ITEM_QUANTITY}.`,
             400
         );
     }
 
-    // Validation des bénéficiaires.
     let beneficiaryUserIds =
         input.beneficiaryUserIds ??
         input.beneficiary_user_ids;
@@ -844,10 +1063,7 @@ const addManagerRequestItem = async (
         toPositiveId(value, "Bénéficiaire")
     );
 
-    if (
-        new Set(beneficiaryUserIds).size !==
-        beneficiaryUserIds.length
-    ) {
+    if (new Set(beneficiaryUserIds).size !== beneficiaryUserIds.length) {
         throw createError(
             "Un même bénéficiaire ne peut pas être ajouté plusieurs fois.",
             400
@@ -861,43 +1077,24 @@ const addManagerRequestItem = async (
         );
     }
 
-    // Validation de la priorité individuelle.
-    const priority = String(input.priority || "MOYENNE")
-        .trim()
-        .toUpperCase();
+    const priority = normalizePriority(input.priority || "MOYENNE");
 
-    const allowedPriorities = [
-        "FAIBLE",
-        "MOYENNE",
-        "HAUTE",
-        "URGENTE",
-    ];
+    const rawArticleName =
+        input.articleName ?? input.article_name;
 
-    if (!allowedPriorities.includes(priority)) {
-        throw createError("Priorité invalide.", 400);
-    }
+    const articleName = normalizeText(rawArticleName);
 
-    // Validation du nom de l'article.
-    const articleName = typeof (
-        input.articleName ?? input.article_name
-    ) === "string"
-        ? (input.articleName ?? input.article_name).trim()
-        : "";
-
-    if (articleName.length > MAX_ARTICLE_NAME_LENGTH) {
+    if (articleName.length > 200) {
         throw createError(
-            `Le nom de l'article ne peut pas dépasser ${MAX_ARTICLE_NAME_LENGTH} caractères.`,
+            "Le nom de l'article ne peut pas dépasser 200 caractères.",
             400
         );
     }
 
-    // Validation de la note.
-    const rawNote = input.note;
-
     if (
-        rawNote !== undefined &&
-        rawNote !== null &&
-        typeof rawNote !== "string"
+        input.note !== undefined &&
+        input.note !== null &&
+        typeof input.note !== "string"
     ) {
         throw createError(
             "La note doit être une chaîne de caractères.",
@@ -905,13 +1102,11 @@ const addManagerRequestItem = async (
         );
     }
 
-    const note = typeof rawNote === "string"
-        ? rawNote.trim()
-        : "";
+    const note = normalizeText(input.note);
 
-    if (note.length > MAX_NOTE_LENGTH) {
+    if (note.length > 500) {
         throw createError(
-            `La note ne peut pas dépasser ${MAX_NOTE_LENGTH} caractères.`,
+            "La note ne peut pas dépasser 500 caractères.",
             400
         );
     }
@@ -923,7 +1118,6 @@ const addManagerRequestItem = async (
 
         const manager = await getManager(managerId, client);
 
-        // Verrouiller la demande et vérifier son département.
         const request = await repository.findRequestByIdAndDepartment(
             client,
             id,
@@ -942,21 +1136,15 @@ const addManagerRequestItem = async (
             );
         }
 
-        // Vérifier le nombre actuel d'articles.
-        const existingItems = await repository.findRequestItems(
-            client,
-            id
-        );
+        const existingItems = await repository.findRequestItems(client, id);
 
-        if (existingItems.length >= MAX_ITEMS) {
+        if (existingItems.length >= MAX_REQUEST_ITEMS) {
             throw createError(
-                `Une demande ne peut pas contenir plus de ${MAX_ITEMS} articles.`,
+                `Une demande ne peut pas contenir plus de ${MAX_REQUEST_ITEMS} articles.`,
                 409
             );
         }
 
-        // Vérifier que la catégorie est disponible
-        // dans le département bénéficiaire.
         const category =
             await employeeResourcesRepository.findCategoryForDepartment(
                 resourceCategoryId,
@@ -971,26 +1159,28 @@ const addManagerRequestItem = async (
             );
         }
 
-        // Vérifier chaque bénéficiaire.
-        for (const beneficiaryUserId of beneficiaryUserIds) {
-            const beneficiary =
-                await employeeRequestsRepository.findActiveBeneficiaryForDepartment(
+        /*
+         * Vérification en parallèle des bénéficiaires.
+         * Chaque requête utilise le même client transactionnel.
+         */
+        const beneficiaries = await Promise.all(
+            beneficiaryUserIds.map((beneficiaryUserId) =>
+                employeeRequestsRepository.findActiveBeneficiaryForDepartment(
                     client,
                     beneficiaryUserId,
                     beneficiaryDepartmentId
-                );
+                )
+            )
+        );
 
-            if (!beneficiary) {
-                throw createError(
-                    "Un bénéficiaire sélectionné est inactif ou n'appartient pas au département choisi.",
-                    400
-                );
-            }
+        if (beneficiaries.some((beneficiary) => !beneficiary)) {
+            throw createError(
+                "Un bénéficiaire sélectionné est inactif ou n'appartient pas au département choisi.",
+                400
+            );
         }
 
-        // Déterminer le nom final de l'article.
-        const finalArticleName =
-            articleName || category.name;
+        const finalArticleName = articleName || category.name;
 
         if (!finalArticleName) {
             throw createError(
@@ -999,7 +1189,6 @@ const addManagerRequestItem = async (
             );
         }
 
-        // Créer l'article.
         const createdItem =
             await employeeRequestsRepository.createRequestItem(
                 client,
@@ -1022,28 +1211,23 @@ const addManagerRequestItem = async (
             );
         }
 
-        // Enregistrer tous les bénéficiaires.
         await employeeRequestsRepository.createRequestItemBeneficiaries(
             client,
             createdItem.id,
             beneficiaryUserIds
         );
 
-        // Actualiser la date de modification de la demande.
         await employeeRequestsRepository.refreshRequestSummary(
             client,
             id
         );
 
-        // Informer l'employé propriétaire.
-        await repository.createNotification(client, {
-            userId: request.user_id,
-            title: "Nouvel article ajouté à votre demande",
-            message:
-                `Un nouvel article a été ajouté à votre demande ${request.request_number} ` +
-                "par le Manager.",
-            type: "DEMANDE",
-        });
+        await notifyRequestOwner(
+            client,
+            request,
+            "Nouvel article ajouté à votre demande",
+            `Un nouvel article a été ajouté à votre demande ${request.request_number} par le Manager.`
+        );
 
         await client.query("COMMIT");
 
@@ -1051,27 +1235,16 @@ const addManagerRequestItem = async (
             ...createdItem,
             beneficiary_user_ids: beneficiaryUserIds,
         };
-
     } catch (error) {
-        try {
-            await client.query("ROLLBACK");
-        } catch (rollbackError) {
-            console.error(
-                "[Manager Add Request Item] Erreur ROLLBACK :",
-                rollbackError.message
-            );
-        }
-
+        await safeRollback(client, "Ajout article demande");
         throw error;
     } finally {
         client.release();
     }
 };
 
-
 /* =========================================================
-   CONSULTATION DES DÉPARTEMENTS, CATÉGORIES ET BÉNÉFICIAIRES
-   ESPACE MANAGER
+   DÉPARTEMENTS, CATÉGORIES ET BÉNÉFICIAIRES
 ========================================================= */
 
 const getManagerDepartments = async (userId) => {
@@ -1137,20 +1310,12 @@ const getManagerDepartmentBeneficiaries = async (
     );
 };
 
+/* =========================================================
+   DEVIS DU MANAGER
+========================================================= */
 
 const getManagerQuotes = async (userId) => {
-    const manager = await repository.findActiveManager(
-        pool,
-        userId
-    );
-
-    if (!manager) {
-        const error = new Error(
-            "Manager introuvable ou compte inactif."
-        );
-        error.statusCode = 403;
-        throw error;
-    }
+    const manager = await getManager(userId);
 
     return repository.findManagerQuotes(
         pool,
@@ -1158,34 +1323,16 @@ const getManagerQuotes = async (userId) => {
     );
 };
 
+const getManagerQuoteAttachment = async (
+    userId,
+    attachmentId
+) => {
+    const id = toPositiveId(
+        attachmentId,
+        "Pièce jointe"
+    );
 
-
-const getManagerQuoteAttachment = async (userId, attachmentId) => {
-    const id = Number(attachmentId);
-
-    console.log("\n========== MANAGER QUOTE ATTACHMENT ==========");
-    console.log("User ID reçu :", userId);
-    console.log("Attachment ID reçu :", attachmentId);
-
-    if (!Number.isSafeInteger(id) || id <= 0) {
-        throw createError(
-            "Identifiant de pièce jointe invalide.",
-            400
-        );
-    }
-
-    const manager = await repository.findActiveManager(pool, userId);
-
-    console.log("Manager trouvé :", manager);
-
-    if (!manager) {
-        throw createError(
-            "Manager introuvable ou compte inactif.",
-            403
-        );
-    }
-
-    console.log("Département du manager :", manager.department_id);
+    const manager = await getManager(userId);
 
     const attachment =
         await repository.findManagerQuoteAttachment(
@@ -1193,10 +1340,6 @@ const getManagerQuoteAttachment = async (userId, attachmentId) => {
             id,
             manager.department_id
         );
-
-    console.log("Pièce jointe trouvée :", Boolean(attachment));
-    console.log("Données de la pièce jointe :", attachment);
-    console.log("==============================================\n");
 
     if (!attachment) {
         throw createError(
@@ -1208,22 +1351,13 @@ const getManagerQuoteAttachment = async (userId, attachmentId) => {
     return attachment;
 };
 
-
-/* =========================================================
-   DÉTAILS D'UN DEVIS
-   ========================================================= */
-
 const getManagerQuoteById = async (userId, rawQuoteId) => {
-    const quoteId = toPositiveId(rawQuoteId, "Identifiant du devis");
+    const quoteId = toPositiveId(
+        rawQuoteId,
+        "Identifiant du devis"
+    );
 
-    const manager = await repository.findActiveManager(pool, userId);
-
-    if (!manager) {
-        throw createError(
-            "Manager introuvable ou compte inactif.",
-            403
-        );
-    }
+    const manager = await getManager(userId);
 
     const quote = await repository.findManagerQuoteById(
         pool,
@@ -1241,32 +1375,9 @@ const getManagerQuoteById = async (userId, rawQuoteId) => {
     return quote;
 };
 
-
-
 /* =========================================================
-   ENREGISTREMENT DE LA SÉLECTION DU MANAGER
-
-   - Conservation des IDs des sélections existantes.
-   - Protection des articles envoyés.
-   - Modification individuelle des articles.
-   - Suppression uniquement des articles non verrouillés.
-   - Transaction SQL.
-   ========================================================= */
-/* =========================================================
-   ENREGISTREMENT DE LA SÉLECTION DU MANAGER
-
-   Protection transactionnelle :
-   - EN_COURS : article temporairement verrouillé.
-   - ENVOYE   : article définitivement verrouillé.
-   - ECHEC    : article modifiable à nouveau.
-
-   Conservation des IDs :
-   - UPDATE sur les sélections existantes.
-   - INSERT uniquement pour les nouvelles sélections.
-   - DELETE uniquement pour les sélections modifiables.
-   ========================================================= */
-
-
+   SÉLECTION DES ARTICLES D'UN DEVIS
+========================================================= */
 
 const saveManagerQuoteSelection = async (
     userId,
@@ -1280,13 +1391,6 @@ const saveManagerQuoteSelection = async (
         "Identifiant du devis"
     );
 
-    const MAX_SELECTED_QUANTITY = 10000;
-    const MAX_ITEMS = 50;
-
-    /* =====================================================
-       1. VALIDATION DU BODY
-    ===================================================== */
-
     if (!body || !Array.isArray(body.items)) {
         throw createError(
             "Le champ items doit être un tableau.",
@@ -1294,16 +1398,12 @@ const saveManagerQuoteSelection = async (
         );
     }
 
-    if (body.items.length > MAX_ITEMS) {
+    if (body.items.length > MAX_REQUEST_ITEMS) {
         throw createError(
-            `La sélection ne peut pas contenir plus de ${MAX_ITEMS} articles.`,
+            `La sélection ne peut pas contenir plus de ${MAX_REQUEST_ITEMS} articles.`,
             400
         );
     }
-
-    /* =====================================================
-       2. VALIDATION DES ARTICLES
-    ===================================================== */
 
     const items = body.items.map((item, index) => {
         if (
@@ -1345,9 +1445,7 @@ const saveManagerQuoteSelection = async (
         (item) => item.extracted_item_id
     );
 
-    if (
-        new Set(requestedIds).size !== requestedIds.length
-    ) {
+    if (new Set(requestedIds).size !== requestedIds.length) {
         throw createError(
             "La sélection contient des articles en double.",
             400
@@ -1361,27 +1459,12 @@ const saveManagerQuoteSelection = async (
         ])
     );
 
-    /* =====================================================
-       3. OUVERTURE DE LA TRANSACTION
-    ===================================================== */
-
     const client = await pool.connect();
 
     try {
         await client.query("BEGIN");
 
-        /* =================================================
-           4. VÉRIFIER LE MANAGER
-        ================================================= */
-
-        const manager = await getManager(
-            managerId,
-            client
-        );
-
-        /* =================================================
-           5. RÉCUPÉRER LE DEVIS
-        ================================================= */
+        const manager = await getManager(managerId, client);
 
         const quote = await repository.findManagerQuoteById(
             client,
@@ -1396,48 +1479,26 @@ const saveManagerQuoteSelection = async (
             );
         }
 
-        if (
-            !quote.request_id ||
-            !quote.supplier_id
-        ) {
+        if (!quote.request_id || !quote.supplier_id) {
             throw createError(
                 "Impossible de récupérer la demande ou le fournisseur associé au devis.",
                 409
             );
         }
 
-        /* =================================================
-           6. VERROU TRANSACTIONNEL COMMUN
-
-           Même clé que le Responsable Achat :
-
-           purchase-order:requestId:supplierId
-
-           Cela empêche une sauvegarde simultanée
-           avec une prise en charge.
-        ================================================= */
-
+        /*
+         * Verrou commun avec le Responsable Achat.
+         */
         await repository.acquirePurchaseOrderScopeLock(
             client,
             quote.request_id,
             quote.supplier_id
         );
 
-        /* =================================================
-           7. NOUVEAU BLOCAGE : PRISE EN CHARGE
-
-           Vérification directement en base de données.
-
-           Elle est effectuée APRÈS le verrou partagé
-           et AVANT toute modification des sélections.
-
-           Le blocage concerne :
-           - Ajout d'un article
-           - Modification d'une quantité
-           - Suppression d'un article
-           - Désélection de tous les articles
-        ================================================= */
-
+        /*
+         * Vérification de la prise en charge après acquisition
+         * du verrou transactionnel.
+         */
         const handlingResult = await client.query(
             `
             SELECT
@@ -1472,21 +1533,12 @@ const saveManagerQuoteSelection = async (
             .toUpperCase();
 
         if (handlingStatus === "PRISE_EN_CHARGE") {
-            const error = createError(
+            throw createError(
                 "Impossible de modifier cette sélection : le fournisseur a déjà été pris en charge par le Responsable Achat. Les articles sélectionnés et leurs quantités sont désormais non modifiables.",
-                409
+                409,
+                "SELECTION_LOCKED"
             );
-
-            error.code = "SELECTION_LOCKED";
-
-            throw error;
         }
-
-        /* =================================================
-           8. RÉCUPÉRER LES SÉLECTIONS EXISTANTES
-
-           Cette lecture intervient APRÈS le verrou.
-        ================================================= */
 
         const existingSelections =
             await repository.findManagerQuoteSelectionsForUpdate(
@@ -1501,10 +1553,10 @@ const saveManagerQuoteSelection = async (
             ])
         );
 
-        /* =================================================
-           9. PROTECTION DES ARTICLES ENVOYÉS OU EN COURS
-        ================================================= */
-
+        /*
+         * Les articles verrouillés ne peuvent pas être retirés
+         * ni avoir leur quantité modifiée.
+         */
         for (const existing of existingSelections) {
             const extractedItemId = Number(
                 existing.extracted_item_id
@@ -1516,13 +1568,13 @@ const saveManagerQuoteSelection = async (
             const isTemporarilyLocked =
                 existing.is_temporarily_locked === true;
 
-            if (!isLocked && !isTemporarilyLocked) {
-                continue;
-            }
-
             const requested = requestedItemsMap.get(
                 extractedItemId
             );
+
+            if (!isLocked && !isTemporarilyLocked) {
+                continue;
+            }
 
             if (!requested) {
                 throw createError(
@@ -1533,11 +1585,10 @@ const saveManagerQuoteSelection = async (
                 );
             }
 
-            const currentQuantity = Number(
-                existing.selected_quantity
-            );
-
-            if (requested.quantity !== currentQuantity) {
+            if (
+                requested.quantity !==
+                Number(existing.selected_quantity)
+            ) {
                 throw createError(
                     isLocked
                         ? `La quantité de l'article ${extractedItemId} ne peut plus être modifiée car son bon de commande a été envoyé.`
@@ -1547,27 +1598,17 @@ const saveManagerQuoteSelection = async (
             }
         }
 
-        /* =================================================
-           10. IDENTIFIER LES ARTICLES À VALIDER
-        ================================================= */
-
         const idsToValidate = items
             .filter((item) => {
                 const existing = existingById.get(
                     item.extracted_item_id
                 );
 
-                if (!existing) {
-                    return true;
-                }
-
-                const isLocked =
-                    existing.is_locked === true;
-
-                const isTemporarilyLocked =
-                    existing.is_temporarily_locked === true;
-
-                return !isLocked && !isTemporarilyLocked;
+                return !existing ||
+                    (
+                        existing.is_locked !== true &&
+                        existing.is_temporarily_locked !== true
+                    );
             })
             .map((item) => item.extracted_item_id);
 
@@ -1598,23 +1639,16 @@ const saveManagerQuoteSelection = async (
             }
         }
 
-        /* =================================================
-           11. MODIFIER OU AJOUTER LES SÉLECTIONS
-        ================================================= */
-
         let insertedCount = 0;
         let updatedCount = 0;
         let unchangedCount = 0;
         let lockedCount = 0;
+        let deletedCount = 0;
 
         for (const item of items) {
             const existing = existingById.get(
                 item.extracted_item_id
             );
-
-            /* ---------------------------------------------
-               CAS 1 : SÉLECTION EXISTANTE
-            --------------------------------------------- */
 
             if (existing) {
                 const isLocked =
@@ -1631,11 +1665,10 @@ const saveManagerQuoteSelection = async (
                     continue;
                 }
 
-                const currentQuantity = Number(
-                    existing.selected_quantity
-                );
-
-                if (currentQuantity === item.quantity) {
+                if (
+                    Number(existing.selected_quantity) ===
+                    item.quantity
+                ) {
                     unchangedCount++;
                     continue;
                 }
@@ -1658,13 +1691,8 @@ const saveManagerQuoteSelection = async (
                 }
 
                 updatedCount++;
-
                 continue;
             }
-
-            /* ---------------------------------------------
-               CAS 2 : NOUVELLE SÉLECTION
-            --------------------------------------------- */
 
             const inserted =
                 await repository.insertManagerQuoteSelection(
@@ -1687,13 +1715,7 @@ const saveManagerQuoteSelection = async (
             insertedCount++;
         }
 
-        /* =================================================
-           12. SUPPRIMER LES SÉLECTIONS RETIRÉES
-        ================================================= */
-
         const requestedSet = new Set(requestedIds);
-
-        let deletedCount = 0;
 
         for (const existing of existingSelections) {
             const extractedItemId = Number(
@@ -1730,15 +1752,30 @@ const saveManagerQuoteSelection = async (
             deletedCount++;
         }
 
-        /* =================================================
-           13. COMMIT
-        ================================================= */
+        /*
+         * Notification uniquement si la sélection a réellement changé.
+         * Elle est enregistrée avant COMMIT sur la même transaction.
+         */
+        const hasChanges =
+            insertedCount > 0 ||
+            updatedCount > 0 ||
+            deletedCount > 0;
+
+        if (hasChanges) {
+            await notifyResponsablesAchat(client, {
+                title: "Sélection des articles mise à jour",
+                message:
+                    `Le Manager ${getManagerFullName(manager)} a mis à jour ` +
+                    `la sélection du devis ${quote.quote_number || `#${quoteId}`} ` +
+                    `pour la demande ${quote.request_number || `#${quote.request_id}`} ` +
+                    `et le fournisseur ${quote.supplier_name || `#${quote.supplier_id}`}. ` +
+                    `Ajoutés : ${insertedCount}, modifiés : ${updatedCount}, ` +
+                    `supprimés : ${deletedCount}.`,
+                type: "ACHAT",
+            });
+        }
 
         await client.query("COMMIT");
-
-        /* =================================================
-           14. RÉPONSE
-        ================================================= */
 
         return {
             success: true,
@@ -1761,57 +1798,31 @@ const saveManagerQuoteSelection = async (
                 selected: true,
             })),
         };
-
     } catch (error) {
-        try {
-            await client.query("ROLLBACK");
-        } catch (rollbackError) {
-            console.error(
-                "[Manager Quote Selection] Erreur ROLLBACK :",
-                rollbackError.message
-            );
-        }
-
+        await safeRollback(client, "Sélection devis Manager");
         throw error;
-
     } finally {
         client.release();
     }
 };
 
-
-
 /* =========================================================
-   CONSULTATION GLOBALE DE TOUS LES DEVIS D'UNE DEMANDE
-
-   - Une demande appartient au département du Manager.
-   - Plusieurs fournisseurs peuvent être associés.
-   - Tous les devis sont récupérés.
-   - Chaque devis conserve ses articles extraits,
-     ses pièces jointes et ses sélections.
-   ========================================================= */
+   DEVIS D'UNE DEMANDE
+========================================================= */
 
 const getManagerQuotesByRequestId = async (
     userId,
     rawRequestId
 ) => {
-    const managerId = toPositiveId(
-        userId,
-        "Utilisateur"
-    );
+    const managerId = toPositiveId(userId, "Utilisateur");
 
     const requestId = toPositiveId(
         rawRequestId,
         "Identifiant de la demande"
     );
 
-    // 1. Vérifier le Manager et son département.
-    const manager = await getManager(
-        managerId,
-        pool
-    );
+    const manager = await getManager(managerId);
 
-    // 2. Vérifier que la demande appartient à son département.
     const request = await repository.findRequestByIdAndDepartment(
         pool,
         requestId,
@@ -1825,7 +1836,6 @@ const getManagerQuotesByRequestId = async (
         );
     }
 
-    // 3. Récupérer tous les devis associés à cette demande.
     const quoteRows =
         await repository.findManagerQuoteIdsByRequestId(
             pool,
@@ -1833,39 +1843,39 @@ const getManagerQuotesByRequestId = async (
             manager.department_id
         );
 
-    // 4. Charger les détails complets de chaque devis.
     const quotes = await Promise.all(
-        quoteRows.map(async (row) => {
-            return repository.findManagerQuoteById(
+        quoteRows.map((row) =>
+            repository.findManagerQuoteById(
                 pool,
                 row.quote_id,
                 manager.department_id
-            );
-        })
+            )
+        )
     );
 
-    // 5. Retourner une structure globale.
-    return {
-        request: {
-            ...request,
-        },
+    const validQuotes = quotes.filter(Boolean);
 
-        quotes: quotes.filter(Boolean),
+    return {
+        request,
+
+        quotes: validQuotes,
 
         statistics: {
-            total_quotes: quotes.length,
+            total_quotes: validQuotes.length,
 
             total_suppliers: new Set(
-                quotes.map((quote) => Number(quote.supplier_id))
+                validQuotes.map((quote) =>
+                    Number(quote.supplier_id)
+                )
             ).size,
 
-            total_extracted_items: quotes.reduce(
+            total_extracted_items: validQuotes.reduce(
                 (total, quote) =>
                     total + (quote.extractedItems?.length || 0),
                 0
             ),
 
-            total_attachments: quotes.reduce(
+            total_attachments: validQuotes.reduce(
                 (total, quote) =>
                     total + (quote.attachments?.length || 0),
                 0
@@ -1874,30 +1884,22 @@ const getManagerQuotesByRequestId = async (
     };
 };
 
-
 /* =========================================================
-   SUIVI DES BONS DE COMMANDE ET DES LIVRAISONS DU MANAGER
-
-   - Vérifier que le Manager est actif.
-   - Récupérer son département depuis la base de données.
-   - Récupérer uniquement les réceptions de son département.
-   ========================================================= */
+   SUIVI DES RÉCEPTIONS
+========================================================= */
 
 const getManagerPurchaseOrderReceipts = async (userId) => {
-    // 1. Vérifier le Manager et récupérer son département.
     const manager = await getManager(userId);
 
-    // 2. Récupérer les fiches de réception du département.
-    const receipts =
-        await repository.findPurchaseOrderReceiptsByDepartment(
-            pool,
-            manager.department_id
-        );
-
-    // 3. Retourner les résultats.
-    return receipts;
+    return repository.findPurchaseOrderReceiptsByDepartment(
+        pool,
+        manager.department_id
+    );
 };
 
+/* =========================================================
+   EXPORTS
+========================================================= */
 
 module.exports = {
     getManagerRequests,
@@ -1907,17 +1909,22 @@ module.exports = {
     requestRevision,
     deleteManagerRequest,
     getManagerDashboard,
+
     updateManagerRequestItem,
     deleteManagerRequestItem,
+    addManagerRequestItem,
+
     getManagerQuotes,
     getManagerQuoteAttachment,
-    saveManagerQuoteSelection,
     getManagerQuoteById,
     getManagerQuotesByRequestId,
+    saveManagerQuoteSelection,
+
     getManagerPurchaseOrderReceipts,
-    addManagerRequestItem,
+
     getManagerDepartments,
     getManagerDepartmentCategories,
     getManagerDepartmentBeneficiaries,
 
+    notifyRequestOwner,
 };

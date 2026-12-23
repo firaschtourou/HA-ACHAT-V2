@@ -116,4 +116,15 @@ export const AuthProvider = ({ children }) => {
     );
 };
 
+export const useAuth = () => {
+    const context = React.useContext(AuthContext);
+
+    if (!context) {
+        throw new Error(
+            "useAuth doit être utilisé à l'intérieur de AuthProvider."
+        );
+    }
+
+    return context;
+};
 export default AuthContext;

@@ -1,19 +1,34 @@
+"use strict";
+
 const repository = require("../repositories/notifications.repository");
 
-const createError = (message, statusCode = 500) => {
-    const error = new Error(message);
-    error.statusCode = statusCode;
-    return error;
-};
+/* =========================================================
+ * CONSTANTES
+ * ======================================================= */
 
-const ALLOWED_TYPES = [
+const ALLOWED_TYPES = new Set([
     "INFO",
     "SUCCESS",
     "WARNING",
     "ERROR",
     "DEMANDE",
     "ACHAT",
-];
+]);
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
+const MAX_SEARCH_LENGTH = 100;
+const MAX_PAGE = 1000000;
+
+/* =========================================================
+ * UTILITAIRES
+ * ======================================================= */
+
+const createError = (message, statusCode = 500) => {
+    const error = new Error(message);
+    error.statusCode = statusCode;
+    return error;
+};
 
 const toPositiveId = (value, label = "Identifiant") => {
     const id = Number(value);
@@ -25,11 +40,128 @@ const toPositiveId = (value, label = "Identifiant") => {
     return id;
 };
 
+const parseBoolean = (value, label, defaultValue = false) => {
+    if (value === undefined || value === null || value === "") {
+        return defaultValue;
+    }
+
+    if (value === true || value === "true" || value === "1") {
+        return true;
+    }
+
+    if (value === false || value === "false" || value === "0") {
+        return false;
+    }
+
+    throw createError(`Le paramètre ${label} est invalide.`, 400);
+};
+
+const parsePositiveInteger = (
+    value,
+    label,
+    defaultValue,
+    maximum = Number.MAX_SAFE_INTEGER
+) => {
+    if (value === undefined || value === null || value === "") {
+        return defaultValue;
+    }
+
+    const parsed = Number(value);
+
+    if (
+        !Number.isSafeInteger(parsed) ||
+        parsed <= 0 ||
+        parsed > maximum
+    ) {
+        throw createError(`Le paramètre ${label} est invalide.`, 400);
+    }
+
+    return parsed;
+};
+
+/* =========================================================
+ * NORMALISATION DES FILTRES
+ * ======================================================= */
+
+const normalizeFilters = (query = {}) => {
+    const unreadOnly = parseBoolean(
+        query.unreadOnly,
+        "unreadOnly"
+    );
+
+    const readOnly = parseBoolean(
+        query.readOnly,
+        "readOnly"
+    );
+
+    if (unreadOnly && readOnly) {
+        throw createError(
+            "Les filtres unreadOnly et readOnly ne peuvent pas être utilisés ensemble.",
+            400
+        );
+    }
+
+    let type = null;
+
+    if (query.type !== undefined && query.type !== "") {
+        if (typeof query.type !== "string") {
+            throw createError(
+                "Le type de notification est invalide.",
+                400
+            );
+        }
+
+        type = query.type.trim().toUpperCase();
+
+        if (!ALLOWED_TYPES.has(type)) {
+            throw createError(
+                "Le type de notification demandé est invalide.",
+                400
+            );
+        }
+    }
+
+    let search = "";
+
+    if (query.search !== undefined && query.search !== null) {
+        if (typeof query.search !== "string") {
+            throw createError(
+                "Le terme de recherche est invalide.",
+                400
+            );
+        }
+
+        search = query.search.trim();
+
+        if (search.length > MAX_SEARCH_LENGTH) {
+            throw createError(
+                `La recherche ne peut pas dépasser ${MAX_SEARCH_LENGTH} caractères.`,
+                400
+            );
+        }
+    }
+
+    return {
+        unreadOnly,
+        readOnly,
+        type,
+        search,
+    };
+};
+
+/* =========================================================
+ * CRÉATION D'UNE NOTIFICATION
+ * ======================================================= */
+
 /**
  * Crée une notification pour un utilisateur.
  *
- * @param {object} db - Pool PostgreSQL ou client transactionnel.
- * @param {object} data - Données de la notification.
+ * db peut être :
+ * - le pool PostgreSQL ;
+ * - un client PostgreSQL appartenant à une transaction.
+ *
+ * Pour une opération métier transactionnelle, transmettre
+ * impérativement le même client db.
  */
 const createNotification = async (db, data = {}) => {
     if (!db || typeof db.query !== "function") {
@@ -77,7 +209,7 @@ const createNotification = async (db, data = {}) => {
         );
     }
 
-    if (!ALLOWED_TYPES.includes(type)) {
+    if (!ALLOWED_TYPES.has(type)) {
         throw createError(
             "Type de notification invalide.",
             400
@@ -92,39 +224,50 @@ const createNotification = async (db, data = {}) => {
     });
 };
 
-/**
- * Récupère les notifications d'un utilisateur.
- */
+/* =========================================================
+ * RÉCUPÉRATION DES NOTIFICATIONS
+ * ======================================================= */
+
 const getNotifications = async (userId, query = {}) => {
     const id = toPositiveId(userId, "Utilisateur");
 
-    const page = Math.max(
+    const page = parsePositiveInteger(
+        query.page,
+        "page",
         1,
-        Number.parseInt(query.page, 10) || 1
+        MAX_PAGE
     );
 
-    const requestedLimit =
-        Number.parseInt(query.limit, 10) || 20;
-
-    const limit = Math.min(
-        100,
-        Math.max(1, requestedLimit)
+    const limit = parsePositiveInteger(
+        query.limit,
+        "limit",
+        DEFAULT_LIMIT,
+        MAX_LIMIT
     );
 
     const offset = (page - 1) * limit;
 
-    const unreadOnly =
-        query.unreadOnly === true ||
-        query.unreadOnly === "true";
+    if (!Number.isSafeInteger(offset)) {
+        throw createError(
+            "La pagination demandée est trop importante.",
+            400
+        );
+    }
+
+    const filters = normalizeFilters(query);
 
     const [items, total, unreadCount] = await Promise.all([
         repository.findNotifications(id, {
+            ...filters,
             limit,
             offset,
-            unreadOnly,
         }),
-        repository.countNotifications(id, unreadOnly),
-        repository.countNotifications(id, true),
+
+        repository.countNotifications(id, filters),
+
+        repository.countNotifications(id, {
+            unreadOnly: true,
+        }),
     ]);
 
     return {
@@ -135,24 +278,34 @@ const getNotifications = async (userId, query = {}) => {
             limit,
             total,
             totalPages: Math.ceil(total / limit),
+            hasPreviousPage: page > 1,
+            hasNextPage: page < Math.ceil(total / limit),
         },
+        filters,
     };
 };
 
-/**
- * Récupère le nombre de notifications non lues.
- */
+/* =========================================================
+ * NOMBRE DE NOTIFICATIONS NON LUES
+ * ======================================================= */
+
 const getUnreadCount = async (userId) => {
     const id = toPositiveId(userId, "Utilisateur");
 
-    const count = await repository.countNotifications(id, true);
+    const unreadCount = await repository.countNotifications(
+        id,
+        {
+            unreadOnly: true,
+        }
+    );
 
-    return { unreadCount: count };
+    return { unreadCount };
 };
 
-/**
- * Marque une notification comme lue.
- */
+/* =========================================================
+ * MARQUER UNE NOTIFICATION COMME LUE
+ * ======================================================= */
+
 const markNotificationAsRead = async (
     userId,
     notificationId
@@ -171,7 +324,7 @@ const markNotificationAsRead = async (
 
     if (!notification) {
         throw createError(
-            "Notification introuvable ou déjà marquée comme lue.",
+            "Notification introuvable.",
             404
         );
     }
@@ -179,9 +332,10 @@ const markNotificationAsRead = async (
     return notification;
 };
 
-/**
- * Marque toutes les notifications comme lues.
- */
+/* =========================================================
+ * MARQUER TOUTES LES NOTIFICATIONS COMME LUES
+ * ======================================================= */
+
 const markAllNotificationsAsRead = async (userId) => {
     const id = toPositiveId(userId, "Utilisateur");
 
@@ -189,6 +343,10 @@ const markAllNotificationsAsRead = async (userId) => {
 
     return { updatedCount };
 };
+
+/* =========================================================
+ * EXPORTS
+ * ======================================================= */
 
 module.exports = {
     createNotification,

@@ -1,12 +1,39 @@
 
+"use strict";
+
 const crypto = require("crypto");
 const fs = require("fs/promises");
 
+const pool = require("../config/database");
+
 const repository = require("../repositories/responsableAchat.repository");
 const quoteAiRepository = require("../repositories/quoteAi.repository");
+
+
 const quoteAiService = require("./quoteAi.service");
 const emailService = require("./email.service");
 const emailDeliveryService = require("./emailDelivery.service");
+const notificationsService = require("./notifications.service");
+
+// =====================================================
+// CONSTANTES
+// =====================================================
+
+const MAX_UPLOAD_FILES = 10;
+const MAX_NOTIFICATION_MESSAGE_LENGTH = 2000;
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const EMAIL_STATUS = Object.freeze({
+    SENT: "ENVOYE",
+    FAILED: "ECHEC",
+    IN_PROGRESS: "EN_COURS",
+});
+
+const DELIVERY_STATUS = Object.freeze({
+    UNCONFIRMED: "NON_CONFIRME",
+    FAILED: "ECHEC",
+});
 
 // =====================================================
 // GESTION DES ERREURS
@@ -26,6 +53,228 @@ const validatePositiveId = (value, label = "Identifiant") => {
     }
 
     return parsed;
+};
+
+const normalizeText = (value) => {
+    if (typeof value !== "string") {
+        return null;
+    }
+
+    return value.trim() || null;
+};
+
+const normalizeEmail = (value) =>
+    String(value || "").trim().toLowerCase();
+
+const normalizeMessageId = (value) =>
+    String(value || "")
+        .trim()
+        .replace(/^<+|>+$/g, "")
+        .toLowerCase();
+
+const validateFiles = (files) => {
+    if (!Array.isArray(files) || files.length === 0) {
+        throw createError(
+            "Veuillez sélectionner au moins un fichier.",
+            400
+        );
+    }
+
+    if (files.length > MAX_UPLOAD_FILES) {
+        throw createError(
+            `Vous pouvez envoyer au maximum ${MAX_UPLOAD_FILES} fichiers à la fois.`,
+            400
+        );
+    }
+};
+
+// =====================================================
+// NOTIFICATIONS
+// =====================================================
+
+/**
+ * Envoie une notification sans interrompre l'opération métier.
+ *
+ * Les notifications sont créées après la validation de
+ * l'opération métier lorsque le repository gère lui-même
+ * sa transaction.
+ */
+const notifyUserSafely = async (
+    userId,
+    {
+        title,
+        message,
+        type = "ACHAT",
+    } = {}
+) => {
+    const recipientId = Number(userId);
+
+    if (
+        !Number.isSafeInteger(recipientId) ||
+        recipientId <= 0 ||
+        !normalizeText(title) ||
+        !normalizeText(message)
+    ) {
+        return false;
+    }
+
+    try {
+        await notificationsService.createNotification(pool, {
+            userId: recipientId,
+            title: normalizeText(title).slice(0, 200),
+            message: normalizeText(message).slice(
+                0,
+                MAX_NOTIFICATION_MESSAGE_LENGTH
+            ),
+            type,
+        });
+
+        return true;
+    } catch (error) {
+        console.error("[Notifications] Échec de création :", {
+            recipientId,
+            title,
+            message: error.message,
+        });
+
+        return false;
+    }
+};
+
+/**
+ * Récupère les informations nécessaires à la notification
+ * d'une demande : Manager et employé demandeur.
+ *
+ * Cette méthode doit être exportée par le repository.
+ */
+const getRequestNotificationContextSafely = async (requestId) => {
+    const parsedRequestId = Number(requestId);
+
+    if (
+        !Number.isSafeInteger(parsedRequestId) ||
+        parsedRequestId <= 0
+    ) {
+        return null;
+    }
+
+    if (
+        typeof repository.getRequestNotificationContext !== "function"
+    ) {
+        console.error(
+            "[Notifications] repository.getRequestNotificationContext est absent."
+        );
+
+        return null;
+    }
+
+    try {
+        return await repository.getRequestNotificationContext(
+            parsedRequestId
+        );
+    } catch (error) {
+        console.error(
+            "[Notifications] Impossible de récupérer le contexte de la demande :",
+            {
+                requestId: parsedRequestId,
+                message: error.message,
+            }
+        );
+
+        return null;
+    }
+};
+
+/**
+ * Notifie le Manager associé à une demande.
+ */
+const notifyRequestManagerSafely = async (
+    requestId,
+    {
+        title,
+        message,
+        type = "ACHAT",
+    }
+) => {
+    try {
+        const context =
+            await repository.getRequestNotificationContext(requestId);
+
+        if (!context?.manager_id) {
+            console.warn(
+                "[ResponsableAchatService] Aucun Manager actif trouvé pour la demande :",
+                requestId
+            );
+
+            return false;
+        }
+
+        await notificationsService.createNotification(
+            pool,
+            {
+                userId: context.manager_id,
+                title,
+                message,
+                type,
+            }
+        );
+
+        return true;
+    } catch (error) {
+        console.error(
+            "[ResponsableAchatService] Échec de notification du Manager :",
+            error.message
+        );
+
+        return false;
+    }
+};
+
+/**
+ * Notifie le Manager et l'employé demandeur.
+ */
+const notifyManagerAndEmployeeSafely = async (
+    requestId,
+    {
+        managerNotification,
+        employeeNotification,
+    } = {}
+) => {
+    const context =
+        await getRequestNotificationContextSafely(requestId);
+
+    if (!context) {
+        console.warn(
+            "[Notifications] Contexte introuvable pour la demande.",
+            { requestId }
+        );
+
+        return {
+            managerNotified: false,
+            employeeNotified: false,
+        };
+    }
+
+    const [managerNotified, employeeNotified] =
+        await Promise.all([
+            managerNotification
+                ? notifyUserSafely(
+                    context.manager_id,
+                    managerNotification
+                )
+                : Promise.resolve(false),
+
+            employeeNotification
+                ? notifyUserSafely(
+                    context.employee_id,
+                    employeeNotification
+                )
+                : Promise.resolve(false),
+        ]);
+
+    return {
+        managerNotified,
+        employeeNotified,
+    };
 };
 
 // =====================================================
@@ -79,8 +328,8 @@ const getActiveSuppliers = async () => {
 };
 
 /**
- * Récupère les fournisseurs actifs compatibles
- * avec les catégories des articles d'une demande.
+ * Récupère les fournisseurs actifs compatibles avec
+ * les catégories des articles d'une demande.
  */
 const getActiveSuppliersForRequest = async (requestId) => {
     const parsedRequestId = validatePositiveId(
@@ -130,8 +379,11 @@ const getConsultationDetails = async (consultationId) => {
  * Création d'une consultation.
  */
 const createConsultation = async (data, userId) => {
-    if (!data || !Array.isArray(data.supplierIds) ||
-        data.supplierIds.length === 0) {
+    if (
+        !data ||
+        !Array.isArray(data.supplierIds) ||
+        data.supplierIds.length === 0
+    ) {
         throw createError(
             "Veuillez sélectionner au moins un fournisseur.",
             400
@@ -146,7 +398,10 @@ const createConsultation = async (data, userId) => {
     const supplierIds = [
         ...new Set(
             data.supplierIds.map((id) =>
-                validatePositiveId(id, "Identifiant de fournisseur")
+                validatePositiveId(
+                    id,
+                    "Identifiant de fournisseur"
+                )
             )
         ),
     ];
@@ -167,10 +422,7 @@ const createConsultation = async (data, userId) => {
             supplierIds,
             consultationNumber,
             createdBy,
-            notes:
-                typeof data.notes === "string"
-                    ? data.notes.trim() || null
-                    : null,
+            notes: normalizeText(data.notes),
         });
     } catch (error) {
         if (error.code === "23503") {
@@ -202,12 +454,39 @@ const createQuote = async (consultationId, data, userId) => {
         throw createError("Consultation introuvable.", 404);
     }
 
-    if (!Array.isArray(data.items) || data.items.length === 0) {
+    if (!data || !Array.isArray(data.items) || data.items.length === 0) {
         throw createError(
             "Un devis doit contenir au moins un article.",
             400
         );
     }
+
+    const items = data.items.map((item) => {
+        const quantity = Number(item.quantity);
+        const unitPrice = Number(item.unitPrice);
+
+        if (
+            !Number.isFinite(quantity) ||
+            quantity <= 0 ||
+            !Number.isFinite(unitPrice) ||
+            unitPrice < 0
+        ) {
+            throw createError(
+                "La quantité ou le prix d'un article est invalide.",
+                400
+            );
+        }
+
+        return {
+            requestItemId: validatePositiveId(
+                item.requestItemId,
+                "Identifiant d'article"
+            ),
+            quantity,
+            unitPrice,
+            notes: normalizeText(item.notes),
+        };
+    });
 
     return repository.createQuote({
         consultationId: parsedConsultationId,
@@ -215,29 +494,17 @@ const createQuote = async (consultationId, data, userId) => {
             data.consultationSupplierId,
             "Identifiant du fournisseur associé"
         ),
-        quoteNumber: data.quoteNumber?.trim() || null,
+        quoteNumber: normalizeText(data.quoteNumber),
         quoteDate: data.quoteDate || null,
         validUntil: data.validUntil || null,
-        currency: (data.currency || "TND").toUpperCase(),
-        notes:
-            typeof data.notes === "string"
-                ? data.notes.trim() || null
-                : null,
+        currency: String(data.currency || "TND")
+            .trim()
+            .toUpperCase(),
+        notes: normalizeText(data.notes),
         createdBy: userId
             ? validatePositiveId(userId, "Identifiant utilisateur")
             : null,
-        items: data.items.map((item) => ({
-            requestItemId: validatePositiveId(
-                item.requestItemId,
-                "Identifiant d'article"
-            ),
-            quantity: Number(item.quantity),
-            unitPrice: Number(item.unitPrice),
-            notes:
-                typeof item.notes === "string"
-                    ? item.notes.trim() || null
-                    : null,
-        })),
+        items,
     });
 };
 
@@ -295,29 +562,23 @@ const uploadQuoteAttachments = async (
         "Identifiant de devis"
     );
 
-    if (!Array.isArray(files) || files.length === 0) {
-        throw createError(
-            "Veuillez sélectionner au moins un fichier.",
-            400
-        );
-    }
+    validateFiles(files);
 
-    if (files.length > 10) {
-        throw createError(
-            "Vous pouvez envoyer au maximum 10 fichiers à la fois.",
-            400
-        );
-    }
+    let uploadedAttachments;
 
     try {
-        return await repository.uploadQuoteAttachments({
-            consultationId: parsedConsultationId,
-            quoteId: parsedQuoteId,
-            files,
-            uploadedBy: userId
-                ? validatePositiveId(userId, "Identifiant utilisateur")
-                : null,
-        });
+        uploadedAttachments =
+            await repository.uploadQuoteAttachments({
+                consultationId: parsedConsultationId,
+                quoteId: parsedQuoteId,
+                files,
+                uploadedBy: userId
+                    ? validatePositiveId(
+                        userId,
+                        "Identifiant utilisateur"
+                    )
+                    : null,
+            });
     } catch (error) {
         if (error.code === "23503") {
             throw createError(
@@ -328,6 +589,39 @@ const uploadQuoteAttachments = async (
 
         throw error;
     }
+
+    // Notification uniquement après confirmation de l'enregistrement.
+    const attachmentCount = Array.isArray(uploadedAttachments)
+        ? uploadedAttachments.length
+        : 0;
+
+    if (attachmentCount > 0) {
+        try {
+            const consultation =
+                await repository.getConsultationEmailContext(
+                    parsedConsultationId
+                );
+
+            if (consultation?.request_id) {
+                await notifyRequestManagerSafely(
+                    consultation.request_id,
+                    {
+                        title: "Nouveau devis fournisseur reçu",
+                        message:
+                            `${attachmentCount} pièce(s) jointe(s) ont été ajoutées au devis de la consultation ${consultation.consultation_number || parsedConsultationId}.`,
+                        type: "ACHAT",
+                    }
+                );
+            }
+        } catch (error) {
+            console.error(
+                "[Notifications] Erreur après ajout des pièces jointes :",
+                error.message
+            );
+        }
+    }
+
+    return uploadedAttachments;
 };
 
 // =====================================================
@@ -353,7 +647,6 @@ const processQuoteAttachmentsWithAI = async (attachments) => {
                 );
             }
 
-            // 1. Création de la trace d'extraction.
             const extractionRecord =
                 await quoteAiRepository.createExtractionRecord(
                     attachment.id
@@ -370,11 +663,9 @@ const processQuoteAttachmentsWithAI = async (attachments) => {
                 );
             }
 
-            // 2. Extraction via FastAPI / Docling.
             const extractedData =
                 await quoteAiService.extractAttachment(attachment);
 
-            // 3. Enregistrement des résultats provisoires.
             const savedResult =
                 await quoteAiRepository.saveExtractionResult(
                     extractionId,
@@ -448,19 +739,7 @@ const receiveSupplierQuote = async (
         "Identifiant du fournisseur"
     );
 
-    if (!Array.isArray(files) || files.length === 0) {
-        throw createError(
-            "Veuillez sélectionner au moins un fichier.",
-            400
-        );
-    }
-
-    if (files.length > 10) {
-        throw createError(
-            "Vous pouvez envoyer au maximum 10 fichiers à la fois.",
-            400
-        );
-    }
+    validateFiles(files);
 
     const quoteNumber =
         `DOC-${Date.now()}-${crypto
@@ -485,7 +764,7 @@ const receiveSupplierQuote = async (
         // Supprimer les fichiers si l'enregistrement échoue.
         await Promise.allSettled(
             files.map(async (file) => {
-                if (!file.path) return;
+                if (!file?.path) return;
 
                 try {
                     await fs.unlink(file.path);
@@ -503,7 +782,17 @@ const receiveSupplierQuote = async (
         throw error;
     }
 
-    // ÉTAPE 2 : extraction IA après l'enregistrement définitif.
+    // ÉTAPE 2 : notification après validation du dépôt.
+    if (result?.requestId) {
+        await notifyRequestManagerSafely(result.requestId, {
+            title: "Nouveau devis fournisseur reçu",
+            message:
+                `Un fournisseur vient de transmettre un devis pour la demande ${result.requestId}. Le devis est disponible pour vérification.`,
+            type: "ACHAT",
+        });
+    }
+
+    // ÉTAPE 3 : extraction IA après l'enregistrement définitif.
     const aiExtractions = await processQuoteAttachmentsWithAI(
         result?.attachments || []
     );
@@ -552,7 +841,11 @@ const updateQuoteExtractionReview = async (
         "Identifiant d'extraction"
     );
 
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    if (
+        !payload ||
+        typeof payload !== "object" ||
+        Array.isArray(payload)
+    ) {
         throw createError(
             "Les données de correction sont invalides.",
             400
@@ -600,7 +893,6 @@ const getSelectedArticles = async () => {
 /**
  * Envoie les demandes de devis aux fournisseurs.
  *
- * Important :
  * - Les emails déjà acceptés par SMTP ne sont pas renvoyés.
  * - Les tentatives en cours sont ignorées.
  * - Les échecs peuvent être réessayés.
@@ -664,9 +956,7 @@ const sendConsultationEmails = async (consultationId) => {
         const supplierName =
             supplier.supplier_name || "Fournisseur sans nom";
 
-        const supplierEmail = String(
-            supplier.email_to || ""
-        ).trim();
+        const supplierEmail = normalizeEmail(supplier.email_to);
 
         const emailStatus = String(
             supplier.email_status || ""
@@ -690,7 +980,7 @@ const sendConsultationEmails = async (consultationId) => {
             continue;
         }
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supplierEmail)) {
+        if (!EMAIL_REGEX.test(supplierEmail)) {
             failed++;
 
             results.push({
@@ -705,16 +995,17 @@ const sendConsultationEmails = async (consultationId) => {
         }
 
         // Ne pas renvoyer un email déjà accepté par SMTP.
-        if (emailStatus === "ENVOYE") {
+        if (emailStatus === EMAIL_STATUS.SENT) {
             skipped++;
 
             results.push({
                 consultationSupplierId: associationId,
                 supplierName,
                 email: supplierEmail,
-                status: "ENVOYE",
+                status: EMAIL_STATUS.SENT,
                 deliveryStatus:
-                    supplier.delivery_status || "NON_CONFIRME",
+                    supplier.delivery_status ||
+                    DELIVERY_STATUS.UNCONFIRMED,
                 messageId: supplier.message_id || null,
                 skipped: true,
                 message: "Email déjà accepté par le serveur SMTP.",
@@ -756,7 +1047,7 @@ const sendConsultationEmails = async (consultationId) => {
                 consultationSupplierId: associationId,
                 supplierName,
                 email: supplierEmail,
-                status: emailStatus || "EN_COURS",
+                status: emailStatus || EMAIL_STATUS.IN_PROGRESS,
                 skipped: true,
                 message:
                     "Une tentative est déjà en cours ou a été traitée.",
@@ -783,26 +1074,22 @@ const sendConsultationEmails = async (consultationId) => {
                 });
 
             const accepted = (mailInfo?.accepted || []).map(
-                (value) => String(value).trim().toLowerCase()
+                (value) => normalizeEmail(value)
             );
 
             const rejected = (mailInfo?.rejected || []).map(
-                (value) => String(value).trim().toLowerCase()
+                (value) => normalizeEmail(value)
             );
 
-            const targetEmail = String(attempt.email_to)
-                .trim()
-                .toLowerCase();
+            const targetEmail = normalizeEmail(attempt.email_to);
 
-            smtpMessageId = String(
-                mailInfo?.messageId || ""
-            ).trim();
+            smtpMessageId = normalizeText(mailInfo?.messageId);
 
             console.log("[CONSULTATION EMAIL] Résultat Nodemailer", {
                 consultationId: parsedId,
                 consultationSupplierId: associationId,
                 expectedEmail: targetEmail,
-                messageId: smtpMessageId || null,
+                messageId: smtpMessageId,
                 accepted,
                 rejected,
                 response: mailInfo?.response || null,
@@ -828,12 +1115,11 @@ const sendConsultationEmails = async (consultationId) => {
                     {
                         consultationId: parsedId,
                         consultationSupplierId: associationId,
-                        email: supplierEmail,
+                        email: targetEmail,
                     }
                 );
             }
 
-            // Enregistrer l'acceptation SMTP.
             const updated =
                 await repository.finishSupplierEmailAttempt(
                     parsedId,
@@ -851,7 +1137,7 @@ const sendConsultationEmails = async (consultationId) => {
                     supplierName,
                     email: targetEmail,
                     status: "A_VERIFIER",
-                    deliveryStatus: "NON_CONFIRME",
+                    deliveryStatus: DELIVERY_STATUS.UNCONFIRMED,
                     messageId: smtpMessageId,
                     message:
                         "Email accepté par SMTP, mais enregistrement du Message-ID non confirmé en base. Vérification nécessaire avant tout nouvel envoi.",
@@ -866,8 +1152,8 @@ const sendConsultationEmails = async (consultationId) => {
                 consultationSupplierId: associationId,
                 supplierName,
                 email: targetEmail,
-                status: "ENVOYE",
-                deliveryStatus: "NON_CONFIRME",
+                status: EMAIL_STATUS.SENT,
+                deliveryStatus: DELIVERY_STATUS.UNCONFIRMED,
                 messageId: updated.message_id,
                 message: "Email accepté par le serveur SMTP.",
             });
@@ -907,12 +1193,23 @@ const sendConsultationEmails = async (consultationId) => {
                 email: supplierEmail,
                 status: smtpAccepted ? "A_VERIFIER" : "ECHEC",
                 deliveryStatus: smtpAccepted
-                    ? "NON_CONFIRME"
-                    : "ECHEC",
+                    ? DELIVERY_STATUS.UNCONFIRMED
+                    : DELIVERY_STATUS.FAILED,
                 messageId: smtpMessageId,
                 message: errorMessage,
             });
         }
+    }
+
+    // Notification seulement si au moins un email a été
+    // accepté par SMTP et correctement enregistré en base.
+    if (sent > 0 && consultation.request_id) {
+        await notifyRequestManagerSafely(consultation.request_id, {
+            title: "Consultations fournisseurs envoyées",
+            message:
+                `${sent} email(s) de demande de devis ont été acceptés par le serveur SMTP pour la consultation ${consultation.consultation_number}.`,
+            type: "ACHAT",
+        });
     }
 
     return {
@@ -935,11 +1232,8 @@ const sendConsultationEmails = async (consultationId) => {
 /**
  * Vérifie les notifications de rejet Gmail.
  *
- * Important :
- * - L'acceptation SMTP ne garantit pas la livraison.
- * - Un email sans notification de rejet reste NON_CONFIRME.
- * - Un rejet est associé au Message-ID original et au destinataire.
- * - Seuls les fournisseurs de la consultation demandée sont traités.
+ * L'acceptation SMTP ne garantit pas la livraison.
+ * Un email sans notification de rejet reste NON_CONFIRME.
  */
 const checkConsultationEmailDelivery = async (consultationId) => {
     const parsedId = validatePositiveId(
@@ -947,7 +1241,6 @@ const checkConsultationEmailDelivery = async (consultationId) => {
         "Identifiant de consultation"
     );
 
-    // 1. Vérifier l'existence de la consultation.
     const consultation =
         await repository.getConsultationEmailContext(parsedId);
 
@@ -955,7 +1248,6 @@ const checkConsultationEmailDelivery = async (consultationId) => {
         throw createError("Consultation introuvable.", 404);
     }
 
-    // 2. Récupérer les fournisseurs associés.
     const suppliers =
         await repository.getConsultationEmailSuppliers(parsedId);
 
@@ -976,16 +1268,6 @@ const checkConsultationEmailDelivery = async (consultationId) => {
         };
     }
 
-    const normalizeEmail = (value) =>
-        String(value || "").trim().toLowerCase();
-
-    const normalizeMessageId = (value) =>
-        String(value || "")
-            .trim()
-            .replace(/^<+|>+$/g, "")
-            .toLowerCase();
-
-    // 3. Scanner Gmail.
     const scan = await emailDeliveryService.checkBounces({
         sinceDays: 30,
     });
@@ -1004,7 +1286,29 @@ const checkConsultationEmailDelivery = async (consultationId) => {
 
     const bounceAssociationIds = new Set();
 
-    // 4. Traiter les notifications de rejet.
+    // Indexation pour éviter un find() répété sur tous les fournisseurs.
+    const supplierIndex = new Map();
+
+    for (const supplier of suppliers) {
+        const status = String(supplier.email_status || "")
+            .trim()
+            .toUpperCase();
+
+        if (status !== EMAIL_STATUS.SENT) {
+            continue;
+        }
+
+        const key = [
+            normalizeMessageId(supplier.message_id),
+            normalizeEmail(supplier.email_to),
+        ].join("|");
+
+        if (key !== "|") {
+            supplierIndex.set(key, supplier);
+        }
+    }
+
+    // Traiter les notifications de rejet.
     for (const bounce of bounces) {
         const bounceMessageId = normalizeMessageId(
             bounce.normalizedOriginalMessageId ||
@@ -1017,23 +1321,9 @@ const checkConsultationEmailDelivery = async (consultationId) => {
             continue;
         }
 
-        const supplier = suppliers.find((item) => {
-            const storedMessageId = normalizeMessageId(
-                item.message_id
-            );
-
-            const storedEmail = normalizeEmail(item.email_to);
-
-            const status = String(item.email_status || "")
-                .trim()
-                .toUpperCase();
-
-            return (
-                status === "ENVOYE" &&
-                storedMessageId === bounceMessageId &&
-                storedEmail === bounceEmail
-            );
-        });
+        const supplier = supplierIndex.get(
+            `${bounceMessageId}|${bounceEmail}`
+        );
 
         if (!supplier) {
             continue;
@@ -1082,7 +1372,7 @@ const checkConsultationEmailDelivery = async (consultationId) => {
                 await repository.updateSupplierDeliveryStatus({
                     messageId: bounce.originalMessageId,
                     recipientEmail: bounceEmail,
-                    deliveryStatus: "ECHEC",
+                    deliveryStatus: DELIVERY_STATUS.FAILED,
                     errorMessage: deliveryError,
                 });
 
@@ -1095,8 +1385,8 @@ const checkConsultationEmailDelivery = async (consultationId) => {
                         supplier.supplier_name ||
                         "Fournisseur sans nom",
                     email: bounceEmail,
-                    status: "ENVOYE",
-                    deliveryStatus: "ECHEC",
+                    status: EMAIL_STATUS.SENT,
+                    deliveryStatus: DELIVERY_STATUS.FAILED,
                     deliveryCheckedAt:
                         changed.delivery_checked_at || null,
                     messageId: supplier.message_id,
@@ -1113,7 +1403,7 @@ const checkConsultationEmailDelivery = async (consultationId) => {
                         supplier.supplier_name ||
                         "Fournisseur sans nom",
                     email: bounceEmail,
-                    deliveryStatus: "ECHEC",
+                    deliveryStatus: DELIVERY_STATUS.FAILED,
                     message:
                         "Aucune nouvelle modification nécessaire.",
                 });
@@ -1129,20 +1419,21 @@ const checkConsultationEmailDelivery = async (consultationId) => {
             results.push({
                 consultationSupplierId: associationId,
                 email: bounceEmail,
-                deliveryStatus: "NON_CONFIRME",
+                deliveryStatus: DELIVERY_STATUS.UNCONFIRMED,
                 message: "Impossible d'enregistrer le rejet en base.",
             });
         }
     }
 
-    // 5. Enregistrer les vérifications sans bounce.
+    // Enregistrer les vérifications sans bounce.
     for (const supplier of suppliers) {
         const emailStatus = String(
             supplier.email_status || ""
         ).trim().toUpperCase();
 
         const deliveryStatus = String(
-            supplier.delivery_status || "NON_CONFIRME"
+            supplier.delivery_status ||
+            DELIVERY_STATUS.UNCONFIRMED
         ).trim().toUpperCase();
 
         const associationId = Number(
@@ -1154,16 +1445,13 @@ const checkConsultationEmailDelivery = async (consultationId) => {
         );
 
         if (
-            emailStatus !== "ENVOYE" ||
-            deliveryStatus !== "NON_CONFIRME" ||
+            emailStatus !== EMAIL_STATUS.SENT ||
+            deliveryStatus !== DELIVERY_STATUS.UNCONFIRMED ||
             !messageId ||
             !Number.isSafeInteger(associationId) ||
-            associationId <= 0
+            associationId <= 0 ||
+            bounceAssociationIds.has(associationId)
         ) {
-            continue;
-        }
-
-        if (bounceAssociationIds.has(associationId)) {
             continue;
         }
 
@@ -1183,8 +1471,8 @@ const checkConsultationEmailDelivery = async (consultationId) => {
                         supplier.supplier_name ||
                         "Fournisseur sans nom",
                     email: supplier.email_to,
-                    status: "ENVOYE",
-                    deliveryStatus: "NON_CONFIRME",
+                    status: EMAIL_STATUS.SENT,
+                    deliveryStatus: DELIVERY_STATUS.UNCONFIRMED,
                     deliveryCheckedAt:
                         verification.delivery_checked_at || null,
                     messageId: supplier.message_id,
@@ -1205,7 +1493,7 @@ const checkConsultationEmailDelivery = async (consultationId) => {
             results.push({
                 consultationSupplierId: associationId,
                 email: supplier.email_to,
-                deliveryStatus: "NON_CONFIRME",
+                deliveryStatus: DELIVERY_STATUS.UNCONFIRMED,
                 message:
                     "Impossible d'enregistrer la date de vérification.",
             });
@@ -1272,7 +1560,6 @@ const confirmSelectedArticlesHandling = async (
     );
 
     try {
-        // Le Repository reçoit un objet contenant les trois identifiants.
         const result =
             await repository.confirmSelectedArticlesHandling({
                 requestId: parsedRequestId,
@@ -1392,14 +1679,13 @@ const receivePurchaseOrderItem = async ({
         );
     }
 
+    let result;
+
     try {
-        return await repository.receivePurchaseOrderItem({
+        result = await repository.receivePurchaseOrderItem({
             receiptId: parsedReceiptId,
             quantityReceived: parsedQuantity,
-            note:
-                typeof note === "string"
-                    ? note.trim() || null
-                    : null,
+            note: normalizeText(note),
             receivedBy: parsedUserId,
         });
     } catch (error) {
@@ -1416,6 +1702,45 @@ const receivePurchaseOrderItem = async ({
 
         throw error;
     }
+
+    // La réception est déjà enregistrée en base.
+    // Les notifications sont indépendantes de cette opération.
+    const requestId =
+        result?.requestId ??
+        result?.receipt?.request_id ??
+        null;
+
+    if (requestId) {
+        const articleName =
+            result?.articleName ||
+            result?.receipt?.article_name ||
+            "un article";
+
+        const quantity = parsedQuantity;
+
+        await notifyManagerAndEmployeeSafely(requestId, {
+            managerNotification: {
+                title: "Réception d'article enregistrée",
+                message:
+                    `${quantity} unité(s) de ${articleName} ont été réceptionnées pour la demande ${requestId}.`,
+                type: "ACHAT",
+            },
+
+            employeeNotification: {
+                title: "Mise à jour de votre demande",
+                message:
+                    `${quantity} unité(s) de ${articleName} ont été réceptionnées pour votre demande ${requestId}.`,
+                type: "SUCCESS",
+            },
+        });
+    } else {
+        console.warn(
+            "[Notifications] La réception est enregistrée, mais le repository n'a pas retourné requestId.",
+            { receiptId: parsedReceiptId }
+        );
+    }
+
+    return result;
 };
 
 /**

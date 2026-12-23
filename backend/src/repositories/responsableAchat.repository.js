@@ -1,4 +1,5 @@
 const pool = require("../config/database");
+const notificationsRepository = require("./notifications.repository");
 
 /* =========================================================
    HELPERS
@@ -2483,15 +2484,13 @@ const confirmSelectedArticlesHandling = async ({
                 status,
                 confirmed_by,
                 confirmed_at,
-                created_at,
-                updated_at
+                created_at
             )
             VALUES (
                 $1,
                 $2,
                 'PRISE_EN_CHARGE',
                 $3,
-                CURRENT_TIMESTAMP,
                 CURRENT_TIMESTAMP,
                 CURRENT_TIMESTAMP
             )
@@ -2509,9 +2508,7 @@ const confirmSelectedArticlesHandling = async ({
                 confirmed_at = COALESCE(
                     purchase_order_handlings.confirmed_at,
                     CURRENT_TIMESTAMP
-                ),
-
-                updated_at = CURRENT_TIMESTAMP
+                )
 
             RETURNING *
             `,
@@ -2658,7 +2655,7 @@ const getPurchaseOrderReceiptItems = async ({
             INNER JOIN requests r
                 ON r.id = sc.request_id
 
-            WHERE UPPER(BTRIM(ph.status)) = 'PRISE_EN_CHARGE'
+            WHERE UPPER(BTRIM(CAST(ph.status AS TEXT))) = 'PRISE_EN_CHARGE'
               AND m.selected_quantity > 0
               AND ($1::bigint IS NULL OR r.id = $1)
               AND ($2::bigint IS NULL OR r.user_id = $2)
@@ -2747,7 +2744,7 @@ const getPurchaseOrderReceiptItems = async ({
             INNER JOIN suppliers s
                 ON s.id = scs.supplier_id
 
-            WHERE UPPER(BTRIM(ph.status)) = 'PRISE_EN_CHARGE'
+            WHERE UPPER(BTRIM(CAST(ph.status AS TEXT))) = 'PRISE_EN_CHARGE'
               AND ($1::bigint IS NULL OR r.id = $1)
               AND ($2::bigint IS NULL OR r.user_id = $2)
 
@@ -2820,7 +2817,22 @@ const receivePurchaseOrderItem = async ({
                 ph.status AS handling_status,
 
                 sc.request_id,
-                scs.supplier_id
+                scs.supplier_id,
+
+                r.request_number,
+                r.title AS request_title,
+                r.user_id AS employee_id,
+
+                ei.designation AS article_name,
+
+                CASE
+                    WHEN manager.id IS NOT NULL
+                    AND UPPER(
+                            BTRIM(CAST(manager.status AS TEXT))
+                        ) IN ('TRUE', 'ACTIVE')
+                    THEN manager.id
+                    ELSE NULL
+                END AS manager_id
 
             FROM purchase_order_item_receipts pir
 
@@ -2838,7 +2850,22 @@ const receivePurchaseOrderItem = async ({
 
             INNER JOIN purchase_order_handlings ph
                 ON ph.request_id = sc.request_id
-               AND ph.supplier_id = scs.supplier_id
+            AND ph.supplier_id = scs.supplier_id
+
+            INNER JOIN requests r
+                ON r.id = sc.request_id
+
+            INNER JOIN supplier_quote_extracted_items ei
+                ON ei.id = m.extracted_item_id
+
+            LEFT JOIN departments d
+                ON d.id = r.department_id
+
+            LEFT JOIN users manager
+                ON manager.id = d.manager_id
+            AND UPPER(
+                    BTRIM(CAST(manager.role AS TEXT))
+            ) = 'MANAGER'
 
             WHERE pir.id = $1
 
@@ -2939,27 +2966,78 @@ const receivePurchaseOrderItem = async ({
         }
 
         // 3. Enregistrer l'historique dans la même transaction.
-        const historyResult = await client.query(
-            `
-            INSERT INTO purchase_order_receipt_history (
-                receipt_id,
-                quantity_received,
-                note,
-                received_by,
-                received_at
-            )
-            VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
-            RETURNING *
-            `,
-            [
-                parsedReceiptId,
-                parsedQuantity,
-                normalizedNote,
-                parsedUserId,
-            ]
-        );
+        // 3. Enregistrer l'historique dans la même transaction.
+const historyResult = await client.query(
+    `
+    INSERT INTO purchase_order_receipt_history (
+        receipt_id,
+        quantity_received,
+        note,
+        received_by,
+        received_at
+    )
+    VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+    RETURNING *
+    `,
+    [
+        parsedReceiptId,
+        parsedQuantity,
+        normalizedNote,
+        parsedUserId,
+    ]
+);
 
-        await client.query("COMMIT");
+// 4. Préparer les informations de notification.
+const isFullyReceived =
+    Number(updateResult.rows[0].remaining_quantity) === 0;
+
+const articleName =
+    receipt.article_name || "Article";
+
+const requestNumber =
+    receipt.request_number || `#${receipt.request_id}`;
+
+const requestTitle =
+    receipt.request_title || "Demande d'achat";
+
+const notificationTitle = isFullyReceived
+    ? "Article entièrement réceptionné"
+    : "Réception partielle d'un article";
+
+const notificationMessage =
+    `${articleName} — demande ${requestNumber} (${requestTitle}). ` +
+    `${parsedQuantity} unité(s) reçue(s) lors de cette opération. ` +
+    `Total réceptionné : ${updateResult.rows[0].received_quantity}/` +
+    `${updateResult.rows[0].ordered_quantity}.`;
+
+// 5. Identifier les destinataires sans doublons.
+const recipientIds = [
+    receipt.manager_id,
+    receipt.employee_id,
+]
+    .map(Number)
+    .filter(
+        (id, index, array) =>
+            Number.isSafeInteger(id) &&
+            id > 0 &&
+            array.indexOf(id) === index
+    );
+
+// 6. Créer les notifications dans la même transaction.
+for (const userId of recipientIds) {
+    await notificationsRepository.createNotification(
+        client,
+        {
+            userId,
+            title: notificationTitle,
+            message: notificationMessage,
+            type: "ACHAT",
+        }
+    );
+}
+
+// 7. Valider l'ensemble de l'opération.
+await client.query("COMMIT");
 
         return {
             receipt: updateResult.rows[0],
@@ -3054,6 +3132,42 @@ const markExpiredSupplierConsultationsAsNoResponse = async () => {
     };
 };
 
+const getRequestNotificationContext = async (requestId) => {
+    const parsedRequestId = toPositiveId(
+        requestId,
+        "Identifiant de demande"
+    );
+
+    const result = await pool.query(
+        `
+        SELECT
+            r.id AS request_id,
+            r.request_number,
+            r.title AS request_title,
+            r.user_id AS employee_id,
+            CASE
+                WHEN manager.id IS NOT NULL
+                 AND UPPER(TRIM(CAST(manager.status AS TEXT)))
+                     IN ('TRUE', 'ACTIVE')
+                THEN manager.id
+                ELSE NULL
+            END AS manager_id
+        FROM requests r
+        LEFT JOIN departments d
+            ON d.id = r.department_id
+        LEFT JOIN users manager
+            ON manager.id = d.manager_id
+           AND UPPER(TRIM(CAST(manager.role AS TEXT))) = 'MANAGER'
+        WHERE r.id = $1
+        LIMIT 1
+        `,
+        [parsedRequestId]
+    );
+
+    return result.rows[0] || null;
+};
+
+
 /* =========================================================
    EXPORTS
 ========================================================= */
@@ -3105,4 +3219,27 @@ module.exports = {
 
     // Automatisation des fournisseurs sans réponse
     markExpiredSupplierConsultationsAsNoResponse,
+
+    getRequestNotificationContext,
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,6 +1,13 @@
 
 import React from "react";
-import { Menu, CalendarDays, ChevronDown } from "lucide-react";
+
+import {
+    Menu,
+    CalendarDays,
+    ChevronDown
+} from "lucide-react";
+
+import NotificationBell from "../../../components/notifications/NotificationBell";
 
 import "./ResponsableAchatHeader.css";
 
@@ -10,8 +17,11 @@ const ResponsableAchatHeader = ({
     pageSubtitle = "Vue globale de votre activité d'achat",
     onMobileMenuToggle
 }) => {
-    const firstName = user?.first_name || "";
-    const lastName = user?.last_name || "";
+    const firstName =
+        user?.first_name || user?.firstName || "";
+
+    const lastName =
+        user?.last_name || user?.lastName || "";
 
     const fullName =
         `${firstName} ${lastName}`.trim() ||
@@ -64,6 +74,8 @@ const ResponsableAchatHeader = ({
                     <CalendarDays size={17} />
                     <span>{formattedDate}</span>
                 </div>
+
+                <NotificationBell basePath="/purchase" />
 
                 <div className="responsable-header-divider" />
 

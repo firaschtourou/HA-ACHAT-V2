@@ -157,6 +157,38 @@ const validateEmployeeAccount = (employee) => {
     return employee;
 };
 
+const notifyManagerAboutRequestChange = async (
+    client,
+    employee,
+    request,
+    action
+) => {
+    const managerId = normalizeId(employee?.manager_id);
+
+    if (!managerId || !request?.id || !action?.title || !action?.message) {
+        return;
+    }
+
+    const employeeName = [
+        employee.first_name,
+        employee.last_name,
+    ]
+        .filter(Boolean)
+        .join(" ") || "Un employé";
+
+    const requestReference =
+        request.request_number || `#${request.id}`;
+
+    await notificationsService.createNotification(client, {
+        userId: managerId,
+        title: action.title,
+        message:
+            `${employeeName} ${action.message} ` +
+            `la demande ${requestReference}.`,
+        type: "DEMANDE",
+    });
+};
+
 /* =========================================================
  * CATÉGORIES DISPONIBLES POUR L'EMPLOYÉ
  * ======================================================= */
@@ -934,6 +966,20 @@ const updateEmployeeRequest = async (userId, requestId, input) => {
             employee
         );
 
+        // Si la demande n'était pas en révision,
+        // notifier le manager de la modification.
+        if (request.status !== "EN_REVISION") {
+            await notifyManagerAboutRequestChange(
+                client,
+                employee,
+                request,
+                {
+                    title: "Demande modifiée",
+                    message: "a modifié",
+                }
+            );
+        }
+
         await client.query("COMMIT");
 
         return {
@@ -1291,6 +1337,18 @@ const addEmployeeRequestItem = async (
             employee
         );
 
+        if (request.status !== "EN_REVISION") {
+            await notifyManagerAboutRequestChange(
+                client,
+                employee,
+                request,
+                {
+                    title: "Article ajouté à une demande",
+                    message: "a ajouté un article à",
+                }
+            );
+        }
+
         await client.query("COMMIT");
 
         return {
@@ -1419,6 +1477,20 @@ const updateEmployeeRequestItem = async (
             employee
         );
 
+        if (request.status !== "EN_REVISION") {
+            await notifyManagerAboutRequestChange(
+                client,
+                employee,
+                request,
+                {
+                    title: "Article modifié dans une demande",
+                    message: "a modifié un article de",
+                }
+            );
+        }
+
+        await client.query("COMMIT");
+
         await client.query("COMMIT");
 
         return {
@@ -1516,6 +1588,20 @@ const deleteEmployeeRequestItem = async (
             employee
         );
 
+        if (request.status !== "EN_REVISION") {
+            await notifyManagerAboutRequestChange(
+                client,
+                employee,
+                request,
+                {
+                    title: "Article supprimé d'une demande",
+                    message: "a supprimé un article de",
+                }
+            );
+        }
+
+        await client.query("COMMIT");
+
         await client.query("COMMIT");
 
         return {
@@ -1606,16 +1692,15 @@ const deleteEmployeeRequest = async (userId, requestId) => {
         }
 
         // Notifier le manager de la suppression de la demande.
-        if (employee.manager_id) {
-            await notificationsService.createNotification(client, {
-                userId: employee.manager_id,
-                title: "Demande supprimée par un employé",
-                message:
-                    `${employee.first_name} ${employee.last_name} a supprimé ` +
-                    `la demande ${request.request_number}.`,
-                type: "WARNING",
-            });
-        }
+        await notifyManagerAboutRequestChange(
+            client,
+            employee,
+            request,
+            {
+                title: "Demande supprimée",
+                message: "a supprimé",
+            }
+        );
 
         await client.query("COMMIT");
 
@@ -2033,6 +2118,18 @@ const updateEmployeeRequestGeneralInfo = async (
             employee
         );
 
+        if (request.status !== "EN_REVISION") {
+            await notifyManagerAboutRequestChange(
+                client,
+                employee,
+                request,
+                {
+                    title: "Informations de demande modifiées",
+                    message: "a modifié les informations de",
+                }
+            );
+        }
+
         await client.query("COMMIT");
 
         return {
@@ -2069,5 +2166,6 @@ module.exports = {
     markRequestAsCorrected,
     getMyPurchaseOrderReceipts,
     updateEmployeeRequestGeneralInfo,
+    notifyManagerAboutRequestChange,
 
 };

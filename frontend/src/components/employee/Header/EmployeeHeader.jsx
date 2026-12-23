@@ -2,10 +2,11 @@
 import React from "react";
 
 import {
-    FiBell,
     FiChevronDown,
     FiMenu,
 } from "react-icons/fi";
+
+import NotificationBell from "../../../components/notifications/NotificationBell";
 
 import "./EmployeeHeader.css";
 
@@ -33,7 +34,6 @@ const EmployeeHeader = ({
     return (
         <header className="employee-header">
 
-            {/* LEFT */}
             <div className="employee-header-left">
 
                 <button
@@ -57,19 +57,9 @@ const EmployeeHeader = ({
 
             </div>
 
-            {/* RIGHT */}
             <div className="employee-header-right">
 
-                <button
-                    type="button"
-                    className="employee-header-notification"
-                    aria-label="Notifications"
-                    title="Notifications"
-                >
-                    <FiBell />
-
-                    <span className="employee-notification-indicator" />
-                </button>
+                <NotificationBell basePath="/employee" />
 
                 <div className="employee-header-divider" />
 

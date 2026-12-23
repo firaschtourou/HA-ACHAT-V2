@@ -16,6 +16,7 @@ import ForgotPassword from "../pages/auth/ForgotPassword";
 import VerifyResetCode from "../pages/auth/VerifyResetCode";
 import ResetPassword from "../pages/auth/ResetPassword";
 import Profile from "../pages/profile/profile"
+import Notifications from "../pages/notifications/notifications";
 
 // Layouts
 import AdminLayout from "../layouts/AdminLayout/AdminLayout";
@@ -121,6 +122,11 @@ function App() {
                         element={<Profile />}
                     />
 
+                    <Route
+                        path="notifications"
+                        element={<Notifications />}
+                    />
+
                 </Route>
 
                 {/* Manager workspace */}
@@ -171,6 +177,11 @@ function App() {
                         <Route
                             path="profile"
                             element={<Profile />}
+                        />
+
+                        <Route
+                            path="notifications"
+                            element={<Notifications />}
                         />
                     </Route>
 
@@ -236,6 +247,11 @@ function App() {
                         path="profile"
                         element={<Profile />}
                     />
+
+                    <Route
+                        path="notifications"
+                        element={<Notifications />}
+                    />
                 </Route>
 
                 {/* Admin workspace */}
@@ -261,6 +277,11 @@ function App() {
                     <Route
                         path="profile"
                         element={<Profile />}
+                    />
+
+                    <Route
+                        path="notifications"
+                        element={<Notifications />}
                     />
                 </Route>
 
