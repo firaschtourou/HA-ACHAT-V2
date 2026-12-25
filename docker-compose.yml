@@ -1,0 +1,159 @@
+
+services:
+
+  # ==========================================
+  # POSTGRESQL 19
+  # ==========================================
+  postgres:
+    image: postgres:19
+    container_name: ha-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+    networks:
+      - ha-network
+
+
+  # ==========================================
+  # AI SERVICE - FASTAPI / DOCLING
+  # ==========================================
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+
+    image: ha-achat-ai:local
+    container_name: ha-ai-service
+    restart: unless-stopped
+
+    expose:
+      - "8000"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+
+    networks:
+      - ha-network
+
+
+  # ==========================================
+  # BACKEND - EXPRESS / NODE.JS
+  # ==========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    image: ha-achat-backend:local
+    container_name: ha-backend
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+      QUOTE_AI_URL: http://ai-service:8000
+
+    volumes:
+      - backend_uploads:/app/uploads
+
+    expose:
+      - "5000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+      ai-service:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+    networks:
+      - ha-network
+
+
+  # ==========================================
+  # FRONTEND - REACT / NGINX
+  # ==========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        API_BASE_URL: /api
+
+    image: ha-achat-frontend:local
+    container_name: ha-frontend
+    restart: unless-stopped
+
+    ports:
+      - "3000:80"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - ha-network
+
+
+# ==========================================
+# NETWORK
+# ==========================================
+networks:
+  ha-network:
+    driver: bridge
+
+
+# ==========================================
+# PERSISTENT VOLUMES
+# ==========================================
+volumes:
+  postgres_data:
+    name: ha_achat_postgres_data
+
+  backend_uploads:
+    name: ha_achat_backend_uploads

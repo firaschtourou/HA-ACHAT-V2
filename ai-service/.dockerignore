@@ -1,0 +1,42 @@
+
+# Python virtual environment
+.venv
+venv
+env
+
+# Python cache
+__pycache__
+*.py[cod]
+*.pyo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+
+# Logs
+*.log
+
+# Tests and development files
+test_docling.py
+test_field_metrics.py
+
+# Documentation
+*.md
+
+# Uploaded documents (persistent volume)
+uploads
+
+# Temporary files
+tmp
+temp
+.DS_Store
+Thumbs.db

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import useAuth from "../../hooks/useAuth";
 import authService from "../../services/api/authService";
 
-import "./Profile.css";
+import "./profile.css";
 
 /* =========================================================
    ICÔNES SVG

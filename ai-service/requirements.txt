@@ -1,5 +1,6 @@
 
 docling==2.140.0
+onnxruntime>=1.7,<2.0
 fastapi==0.151.0
 uvicorn[standard]==0.54.0
 python-multipart
