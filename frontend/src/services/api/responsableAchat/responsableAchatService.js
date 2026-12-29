@@ -156,7 +156,7 @@ const responsableAchatService = {
             `${BASE_URL}/consultations/${consultationId}/suppliers/${consultationSupplierId}/quote-file`,
             formData,
             {
-                timeout: 120000 // 2 minutes
+                timeout: 300000 // 5 minutes
             }
         );
 

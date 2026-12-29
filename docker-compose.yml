@@ -37,10 +37,16 @@ services:
     build:
       context: ./ai-service
       dockerfile: Dockerfile
-
     image: ha-achat-ai:local
     container_name: ha-ai-service
     restart: unless-stopped
+
+    environment:
+      HF_HOME: /root/.cache/huggingface
+      HF_HUB_CACHE: /root/.cache/huggingface/hub
+
+    volumes:
+      - docling_hf_cache:/root/.cache/huggingface
 
     expose:
       - "8000"
@@ -151,9 +157,14 @@ networks:
 # ==========================================
 # PERSISTENT VOLUMES
 # ==========================================
+
 volumes:
   postgres_data:
     name: ha_achat_postgres_data
 
   backend_uploads:
     name: ha_achat_backend_uploads
+
+  docling_hf_cache:
+    name: ha_achat_docling_hf_cache
+

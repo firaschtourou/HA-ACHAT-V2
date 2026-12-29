@@ -1,9 +1,10 @@
-
 const fs = require("fs/promises");
 const path = require("path");
 
 const DEFAULT_AI_URL = "http://127.0.0.1:8000";
-const AI_TIMEOUT_MS = 180_000;
+
+// 6 minutes pour permettre à Docling de traiter les documents complexes.
+const AI_TIMEOUT_MS = 360_000;
 
 const ALLOWED_EXTENSIONS = new Set([
     ".pdf",
@@ -114,9 +115,12 @@ const extractAttachment = async (attachment) => {
             }
         );
     } catch (error) {
-        if (error.name === "TimeoutError") {
+        if (
+            error.name === "TimeoutError" ||
+            error.name === "AbortError"
+        ) {
             throw new Error(
-                "Le service IA a dépassé le délai de traitement autorisé."
+                "Le service IA a dépassé le délai maximal de traitement de 6 minutes."
             );
         }
 
