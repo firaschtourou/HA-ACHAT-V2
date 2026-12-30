@@ -17,7 +17,7 @@ import VerifyResetCode from "../pages/auth/VerifyResetCode";
 import ResetPassword from "../pages/auth/ResetPassword";
 import Profile from "../pages/profile/profile"
 import Notifications from "../pages/notifications/notifications";
-
+import ScrollToTop from "../components/ScrollToTop/ScrollToTop";
 // Layouts
 import AdminLayout from "../layouts/AdminLayout/AdminLayout";
 import EmployeeLayout from "../layouts/EmployeeLayout/EmployeeLayout";
@@ -70,6 +70,7 @@ const Unauthorized = () => (
 function App() {
     return (
         <BrowserRouter>
+          <ScrollToTop />
             <Routes>
                 {/* Public routes */}
                 <Route path="/" element={<RoleRedirect />} />
